@@ -11,7 +11,7 @@ description: เติมภาพประกอบ/ศัพท์/สรุ�
 ## ขั้นตอน
 
 1. **export** — `node scripts/illustrate-hints.mjs export pipeline/output/illustrate --slug <slug>` (ถ้า `--all` ไม่ต้องใส่ `--slug`; ถ้า `--redo` สคริปต์ยอมทับเพราะระบุ slug ตรงๆ) ได้ไฟล์ `pipeline/output/illustrate/<slug>.json` — **orchestrator ห้ามอ่านไฟล์นี้เอง** ส่งแค่ path ให้ agent
-2. **agent `hint-illustrator`** (opus, Read/Write) — prompt: path ของไฟล์ + ให้เขียนผลที่ `pipeline/output/illustrate/<slug>.illustrated.json` ตามบทบาทของมัน (agent อ่าน `pipeline/hint-visuals-spec.md` เอง) ถ้ามีข้อสังเกตจาก user ว่าอยากเห็นภาพเรื่องไหนให้ส่งไปด้วยเป็น "ข้อสังเกต ไม่บังคับ"
+2. **agent `hint-illustrator`** (sonnet, Read/Write) — prompt: path ของไฟล์ + ให้เขียนผลที่ `pipeline/output/illustrate/<slug>.illustrated.json` ตามบทบาทของมัน (agent อ่าน `pipeline/hint-visuals-spec.md` เอง) ถ้ามีข้อสังเกตจาก user ว่าอยากเห็นภาพเรื่องไหนให้ส่งไปด้วยเป็น "ข้อสังเกต ไม่บังคับ"
 3. **apply** — `node scripts/illustrate-hints.mjs apply pipeline/output/illustrate/<slug>.illustrated.json` · exit 1 = สคริปต์พิมพ์รายการปัญหา (ตัวเลขไม่มีในเนื้อหา / แก้ content_md นอกจาก marker / label ยาวเกิน ฯลฯ) → ส่งรายการนั้นกลับให้ agent ตัวเดิมแก้ **ไม่เกิน 2 รอบ** ห้ามแก้ JSON เองและห้ามใส่ `--force` (ไม่มี) ไม่ผ่าน = รายงาน user ว่าตัวไหนไม่ผ่านเพราะอะไร
 4. **ไม่ต้อง deploy** — เขียนตรงขึ้น Turso หน้า `/insights/<slug>` อัปเดตภายใน ~60 วินาที
 5. รายงาน user สั้นๆ: ทำกี่ภาพ ชนิดอะไร วางหลังหัวข้อไหน ภาพที่ agent คิดแล้วตัดทิ้งเพราะอะไร และลิงก์หน้า
