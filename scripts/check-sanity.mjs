@@ -116,7 +116,12 @@ for (const f of flags) {
   if (!String(f.contaminates ?? "").trim())
     problems.push(`flag "${f.check}" (${f.scope ?? "?"}) ไม่มี contaminates — ธงที่ไม่บอกว่ากระทบอะไรใช้ไม่ได้`);
 }
-const passed = Array.isArray(report.checks_passed) ? report.checks_passed : [];
+// checks_passed รับได้ทั้ง "staleness", "staleness (อธิบาย…)", "Staleness: ok", {check:"staleness"} — เทียบชื่อข้อตรวจที่ต้นข้อความ ไม่ต้องตรงตัว
+const passedName = (x) => {
+  const t = String(typeof x === "object" && x ? (x.check ?? x.name ?? x.id ?? "") : (x ?? "")).trim().toLowerCase();
+  return CHECKS.find((c) => t === c || new RegExp(`^${c}(?![a-z0-9_])`).test(t));
+};
+const passed = (Array.isArray(report.checks_passed) ? report.checks_passed : []).map(passedName).filter(Boolean);
 const covered = new Set([...flags.map((f) => f.check), ...passed]);
 const uncovered = CHECKS.filter((c) => !covered.has(c));
 if (uncovered.length) problems.push(`ไม่ได้รายงานผลการตรวจข้อ: ${uncovered.join(", ")} (ต้องอยู่ใน flags หรือ checks_passed)`);

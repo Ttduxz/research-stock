@@ -2,14 +2,18 @@
  * ด่านตรวจภาษาก่อน ingest — อ่านผลของ agent `stock-compliance` (compliance.json) แล้วตัดสินด้วยโค้ด
  *
  * Usage: node scripts/check-compliance.mjs <run-dir>
+ *        node scripts/check-compliance.mjs <run-dir> --precheck   (ก่อน spawn stock-compliance: analysis/theories ต้อง parse ได้)
  *   exit 0 = ผ่าน (ไม่มี fail)   exit 1 = fix-required หรือไฟล์ผิดรูป
  *
- * ทำ 3 อย่างที่ให้ agent ตัดสินเองไม่ได้:
+ * ทำ 5 อย่างที่ให้ agent ตัดสินเองไม่ได้:
  *   1. ตรวจว่า `passage` ทุกข้อมีอยู่จริงในไฟล์ที่อ้าง — ประโยคที่ agent แต่งขึ้นเองถูกปฏิเสธ
  *      (ไม่งั้น orchestrator จะส่งประโยคที่ไม่มีจริงกลับไปให้ทีมแก้)
  *   2. สแกนคำต้องห้ามที่ชัดเจนแบบ deterministic ซ้ำอีกชั้น (กันกรณี agent พลาด) — เฉพาะคำที่แทบไม่มี
  *      บริบทดีๆ ให้ใช้ในรายงานเพื่อการศึกษา
  *   3. ตรวจ disclaimer ใน entry_plan.invalidation_md ด้วยโค้ด
+ *   4. analysis.json / theories.json / research.json ต้อง parse ได้ — ไฟล์พัง = ไม่ผ่านเสมอ ไม่ว่า agent จะรายงานว่า pass (LLY 30 ต.ค.)
+ *   5. compliance.json ต้องมี coverage พิสูจน์ว่า agent อ่าน research ครบ: research_items_total = จำนวน item จริงใน research.json
+ *      และ research_items_checked เท่ากัน — ไม่ครบ/ไม่มี = ไม่ผ่าน (LLY: อ่านไม่ครบก็ pass ได้)
  *
  * แนวคิดจาก compliance-scan ของ plugin Claude for Financial Advisors: agent หาและชี้ สคริปต์เป็นคนตัดสินว่าผ่านไม่ผ่าน
  */
@@ -17,8 +21,9 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const dir = process.argv[2];
-if (!dir) {
-  console.error("Usage: node scripts/check-compliance.mjs <run-dir>");
+const precheck = process.argv.includes("--precheck");
+if (!dir || dir.startsWith("--")) {
+  console.error("Usage: node scripts/check-compliance.mjs <run-dir> [--precheck]");
   process.exit(1);
 }
 
@@ -48,8 +53,22 @@ const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const readJson = (f) => {
   const p = join(dir, f);
   if (!existsSync(p)) return null;
-  return JSON.parse(readFileSync(p, "utf8"));
+  try {
+    return JSON.parse(readFileSync(p, "utf8"));
+  } catch (e) {
+    fail(`${p} parse ไม่ได้ (${e.message}) — ส่งกลับทีมที่เขียนไฟล์นี้แก้ให้เป็น JSON ถูกรูปก่อน ห้ามให้ stock-compliance ตรวจไฟล์พัง`);
+  }
 };
+
+// ---- precheck: ไฟล์ที่จะส่งให้ agent ตรวจต้อง parse ได้ครบ ----
+for (const f of ["analysis.json", "theories.json"]) if (!existsSync(join(dir, f))) fail(`ไม่พบ ${join(dir, f)}`);
+readJson("analysis.json");
+readJson("theories.json");
+if (existsSync(join(dir, "research.json"))) readJson("research.json");
+if (precheck) {
+  console.log("✔ precheck: analysis.json / theories.json / research.json parse ได้ — spawn stock-compliance ได้");
+  process.exit(0);
+}
 
 const report = readJson("compliance.json");
 if (!report) fail(`ไม่พบ ${join(dir, "compliance.json")} — spawn agent stock-compliance ก่อน`);
@@ -89,6 +108,17 @@ for (const f of findings) {
   else if (!corpus[f.file].includes(p))
     problems.push(`passage ไม่มีอยู่จริงใน ${f.file} (agent ต้องคัดลอกตรงตัว): "${p.slice(0, 80)}"`);
 }
+
+// ---- หลักฐานว่า agent อ่าน research ครบ ----
+const research = readJson("research.json");
+const itemsTotal = Array.isArray(research?.research_items) ? research.research_items.length : 0;
+const cov = report.coverage ?? {};
+if (!research) problems.push("ไม่พบ research.json — ตรวจ coverage ของ stock-compliance ไม่ได้");
+else if (Number(cov.research_items_total) !== itemsTotal || Number(cov.research_items_checked) !== itemsTotal)
+  problems.push(
+    `compliance.json ไม่มีหลักฐานว่าตรวจ research ครบ: ต้องมี coverage.research_items_total = research_items_checked = ${itemsTotal} (จำนวน item จริง) ` +
+      `แต่ได้ total=${cov.research_items_total ?? "ไม่มี"} checked=${cov.research_items_checked ?? "ไม่มี"} — ให้ stock-compliance อ่าน research.json ให้ครบ (แบ่ง offset/limit) แล้วเขียน coverage`
+  );
 
 // ---- สแกนคำต้องห้ามซ้ำด้วยโค้ด ----
 const hardHits = [];
