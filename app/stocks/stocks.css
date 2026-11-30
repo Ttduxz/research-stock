@@ -1,0 +1,100 @@
+/* ============================================================
+   หน้าสำรวจหุ้น /stocks (ตารางเดิมของหน้าแรก ย้ายมา 2026-11-30) — design v2 "ใบคะแนน" · token อยู่ app/theme-v2.css
+   hs-* = waffle ผลตรวจทั้งระบบ · st-* = ตารางหุ้นพร้อมแถบผลตรวจ · hm-* = หัว section / insight
+   ตัวอักษรไม่ต่ำกว่า 12px บนจอคอม / 13px ที่ ≤640px · ห้ามล้นแนวนอนที่ 375px
+   ============================================================ */
+
+/* สีผลตรวจ (.ok/.warn/.bad/.wait) + แถบ .st-strip อยู่ใน theme-v2.css — ใช้ร่วมกับหน้าหุ้น */
+
+/* ---- หัว section ---- */
+.hm-sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; border-bottom: 2px solid var(--text); padding-bottom: 10px; }
+.hm .hm-sec-title { margin: 0; padding: 0; border: 0; font-size: 20px; font-weight: 600; }
+.hm-sec-count { font-family: var(--font-data); font-weight: 500; color: var(--text-faint); margin-left: 4px; }
+.hm-sec-link { font-size: 14px; color: var(--text-dim); }
+
+/* ---- เครื่องมือ: ค้นหา + แท็บกลุ่ม ---- */
+.st-tools { display: flex; justify-content: flex-end; margin-top: 14px; }
+.hm .st-search { margin: 0; width: min(320px, 100%); }
+.hm .st-search input { min-width: 0; }
+.hm .st-tabs { display: flex; flex-wrap: wrap; gap: 2px 20px; margin: 6px 0 0; }
+
+/* ---- ตาราง: grid เดียวกันทั้งหัวตารางและแถว ---- */
+.st-head, .st-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.4fr) 116px 70px 74px minmax(150px, 1.6fr) 112px;
+  align-items: center;
+  column-gap: 16px;
+}
+.st-head { padding: 14px 52px 8px 8px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-faint); }
+.st-head .r, .st-px, .st-mv, .st-rec { text-align: right; }
+.st-list { list-style: none; margin: 0; padding: 0; }
+.st-item { position: relative; border-bottom: 1px solid var(--rule); }
+.st-row { min-height: 58px; padding: 9px 52px 9px 8px; color: var(--text); text-decoration: none; }
+.st-row:hover { background: var(--bg-hover); color: var(--text); text-decoration: none; }
+.st-row:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+
+.st-name { display: flex; flex-direction: column; min-width: 0; }
+.st-tk { font-family: var(--font-data); font-size: 18px; font-weight: 600; line-height: 1.2; }
+.st-co { font-size: 13px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-px { font-family: var(--font-data); font-size: 16px; font-weight: 500; white-space: nowrap; }
+.st-ccy { margin-left: 5px; font-family: var(--font-thai); font-size: 12px; color: var(--text-faint); }
+.st-mv { font-family: var(--font-data); font-size: 14px; white-space: nowrap; }
+.st-mv .up, .st-v.up { color: var(--green); }
+.st-mv .dn, .st-v.dn { color: var(--red); }
+.st-v { font-size: 14px; color: var(--text-dim); white-space: nowrap; }
+.st-faint { font-family: var(--font-thai); font-size: 12.5px; color: var(--text-faint); }
+.st-chk { min-width: 0; }
+.st-rec { font-family: var(--font-data); font-size: 14px; color: var(--text-dim); white-space: nowrap; }
+.st-rec b { color: var(--text); font-weight: 600; }
+.st-note { margin: 12px 0 0; font-size: 13px; color: var(--text-faint); }
+
+.st-star { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); z-index: 1; }
+.st-star .watch-btn { border-color: transparent; background: transparent; }
+.st-star .watch-btn:hover { background: var(--yellow-wash); }
+.st-star .watch-btn.on { background: transparent; }
+
+/* ---- insight ท้ายหน้า ---- */
+.hm-ins { margin-top: 64px; }
+.hm-ins-list { list-style: none; margin: 0; padding: 0; }
+.hm-ins-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
+  min-height: 52px; padding: 12px 8px; border-bottom: 1px solid var(--rule);
+  color: var(--text); text-decoration: none;
+}
+.hm-ins-row:hover { background: var(--bg-hover); color: var(--text); text-decoration: none; }
+.hm-ins-title { flex: 1 1 280px; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.55; }
+.hm-ins-meta { flex: none; }
+
+/* ---- จอกลาง: ตัดคอลัมน์ "ยืนยัน / อ่อนลง / พัง" (ตัวเลขเดียวกับแถบ) ---- */
+@media (max-width: 1100px) {
+  .st-head, .st-row { grid-template-columns: minmax(150px, 1.3fr) 108px 64px 70px minmax(120px, 1.6fr); }
+  .st-head span:last-child, .st-rec { display: none; }
+}
+
+/* ---- มือถือ: แถวเป็น 2 บรรทัด (ชื่อ | ราคา) + แถบผลตรวจเต็มกว้าง ---- */
+@media (max-width: 640px) {
+
+  .st-tools { justify-content: stretch; }
+  .hm .st-search { width: 100%; }
+  .hm .st-tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 0 16px; scrollbar-width: none; }
+  .hm .st-tabs::-webkit-scrollbar { display: none; }
+  .hm .st-tabs .hm-chip { flex: none; }
+
+  .st-head { display: none; }
+  .st-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name px" "name mv" "chk chk";
+    row-gap: 2px;
+    padding: 12px 46px 12px 2px;
+  }
+  .st-name { grid-area: name; }
+  .st-px { grid-area: px; font-size: 15px; }
+  .st-mv { grid-area: mv; font-size: 13px; }
+  .st-chk { grid-area: chk; margin-top: 8px; }
+  .st-v, .st-rec { display: none; }
+  .st-co { font-size: 13px; }
+  .st-strip i { width: 5px; height: 12px; }
+  .st-star { top: 22px; transform: none; right: 0; }
+  .st-note, .hm-sec-link { font-size: 13px; }
+  .hm-ins-title { font-size: 15px; flex-basis: 100%; }
+}

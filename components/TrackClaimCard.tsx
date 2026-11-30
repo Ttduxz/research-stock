@@ -6,7 +6,7 @@ import { useRef } from "react";
  * การ์ด/แถวของหน้า /track-record ที่กดแล้วเปิดรายละเอียดเป็น <dialog> — แบบเดียวกับ components/WatchCard.tsx
  * (ผู้ใช้ไม่ชอบ <details> กางในที่ เพราะการ์ดกระโดด + ไม่มีปุ่มพับกลับ) ปุ่มปิดเป็น ✕ อย่างเดียว + Esc + กดพื้นหลัง
  * หน้าการ์ดและรายละเอียด render ฝั่ง server แล้วส่งเข้ามาเป็น props — ไม่ต้องส่ง markdown parser ไป browser
- * data-group / data-ticker ใช้ให้ ClaimFeed ซ่อน/แสดงตามตัวกรอง
+ * data-group / data-ticker: ไม่ได้ใช้กรองแล้ว (รายการกรอง/แบ่งหน้าฝั่ง server — components/ClaimFeed.tsx)
  */
 export default function TrackClaimCard({
   className,

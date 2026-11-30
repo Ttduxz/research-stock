@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import HintCard from "@/components/HintCard";
-import { SEGMENTS, OTHER_SEGMENT, segmentLabel } from "@/lib/segments";
+import { SEGMENTS, segmentLabel } from "@/lib/segments";
 import type { HintSummary } from "@/lib/db";
 import { isActiveHint } from "@/lib/hint-status";
 
@@ -115,7 +115,8 @@ export default function InsightsBrowser({ hints }: { hints: HintWithSegments[] }
   const segmentOrder = useMemo(() => {
     const total: Record<string, number> = {};
     for (const h of hints) for (const s of h.segments) total[s] = (total[s] ?? 0) + 1;
-    return [...SEGMENTS.map((s) => s.key), OTHER_SEGMENT.key]
+    // SEGMENTS มี "อื่นๆ" อยู่ท้ายแล้ว (lib/sectors.ts) — ต่อซ้ำจะได้ชิป "อื่นๆ" 2 อัน
+    return SEGMENTS.map((s) => s.key)
       .filter((k) => total[k])
       .sort((a, b) => total[b] - total[a]);
   }, [hints]);

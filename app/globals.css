@@ -2168,6 +2168,8 @@ body::after {
 .pzb-zone.z2 { background: color-mix(in srgb, var(--accent) 60%, var(--bg-card)); }
 .pzb-zone.z3 { background: color-mix(in srgb, var(--accent) 38%, var(--bg-card)); color: var(--text); }
 .pz.in .pzb-zone.z1 { background: var(--green); }
+.pzb-zone.num-start { place-items: center start; padding-left: 4px; }
+.pzb-zone.num-end { place-items: center end; padding-right: 4px; }
 .pzb-gap { position: absolute; top: 50%; height: 0; border-top: 1.5px dashed var(--text-faint); }
 .pzb-now { position: absolute; top: -3px; width: 3px; height: 22px; margin-left: -1.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--bg-sunken); }
 .pzb-now-label { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 10.5px; line-height: 1; color: var(--text); font-weight: 600; white-space: nowrap; }
@@ -2797,3 +2799,263 @@ html:has(.wc-dialog[open]) { overflow: hidden; }
 .consent-actions .btn-primary { background: var(--accent); border: 1px solid var(--accent); color: var(--bg); }
 .consent-actions .btn-ghost { background: none; border: 1px solid var(--border-strong); color: var(--text-dim); }
 @media (max-width: 600px) { .copy-field { flex-direction: column; } .copy-field button { padding: 8px; } }
+
+/* ============================================================
+   DESIGN SYSTEM LAYER (รีดีไซน์ 2026-10)
+   ต่อท้ายไฟล์โดยตั้งใจ: token ที่ประกาศซ้ำและกฎที่ซ้ำ selector ด้านบน
+   จะชนะด้วยลำดับ cascade — ลบบล็อกนี้ทั้งก้อน = กลับไปหน้าตาเดิมทันที
+
+   สิ่งที่ชั้นนี้รวมศูนย์ (เดิมแต่ละหน้าเขียนเอง จึงไม่ตรงกัน):
+   ปุ่ม (.btn) · ชิปกรอง · การ์ด · ช่องค้นหา · เมนูซ้ายแบบมีไอคอน · ความสูงของสิ่งที่กดได้
+   ยึดฟีดแบ็กเดิม: ธีมมืดโทนนิ่ง · ทุกภาพ/ตัวเลขมีป้าย · hover ยกไม่เกิน 3px ไม่มีแสงฟุ้ง
+   ============================================================ */
+
+/* ---- 0. token ที่เพิ่มรอบนี้ ---- */
+:root {
+  /* หัวข้อ/เมนู/ปุ่ม: Plex Sans Thai (ไม่มีหัว) ให้เสียงต่างจากเนื้อหาที่เป็นแบบมีหัว
+     โหลดไม่ได้ก็ตกกลับไปฟอนต์เนื้อหา ไม่ใช่ฟอนต์ระบบคนละโทน */
+  --font-display: var(--font-head), var(--font-thai), "Sarabun", "Segoe UI", sans-serif;
+
+  --radius-sm: 7px;   /* ปุ่มไอคอนจิ๋ว, ป้าย */
+  --radius-lg: 14px;  /* การ์ด, hero */
+
+  /* เงาชั้น 2 ใช้เฉพาะของที่ "ลอย" จริง — ทึบ ไม่มีแสงสีฟุ้ง (ฟีดแบ็ก: แสงฟุ้งดูไม่ professional) */
+  --shadow-2: 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+
+  /* ระยะชุดเดียวทั้งเว็บ (ตาราง 4px) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* ความสูงของทุกอย่างที่กดได้ — มือถือขยายเป็น 44px ท้ายบล็อกนี้ */
+  --ctl-h: 36px;
+
+  --bg-raised: #1b2029;   /* พื้นผิวที่ทับพื้นอื่น: หัวเว็บโปร่ง, เมนูจอแคบ */
+  --accent-ink: #0c1015;  /* ตัวหนังสือบนพื้นสีเน้น — ใช้สีพื้นเว็บ ไม่ใช่ขาวจัด */
+  --accent-hover: #7cb0f4;
+}
+
+/* ---- 1. ฟอนต์ตามบทบาท: หัวข้อ/ตัวควบคุม = ไม่มีหัว · เนื้อหา = มีหัว (body เดิม) ---- */
+/* .menu-heading ไม่อยู่ในนี้ — ป้ายกำกับจิ๋วตัวพิมพ์ใหญ่ทั้งเว็บเป็น mono (eyebrow) ตามเดิม */
+h1, h2, h3, h4,
+.menu-link-label,
+.btn,
+.hm-chip,
+.wl-fchip,
+.filter-pills button,
+.stock-search-clear,
+.sort-select { font-family: var(--font-display); }
+
+/* ---- 2. หัวเว็บโปร่ง + เบลอ: เนื้อหาเลื่อนลอดใต้แถบแล้วยังอ่านชื่อเว็บออก ---- */
+/* ชั้นเบลอต้องเป็น ::before ห้ามใส่ backdrop-filter ที่ .site-header เอง —
+   element ที่มี backdrop-filter จะกลายเป็น containing block ของลูกที่ position: fixed
+   ซึ่งใน <header> มีทั้ง .sidebar, .nav-progress และ .sb-backdrop (SiteSidebar อยู่ใน masthead)
+   แถบเมนูซ้ายจะยุบเหลือความสูงเท่าหัวเว็บทันทีถ้าใส่ผิดที่
+   inset: 0 นับจาก padding box จึงไม่ทับ border-bottom ของหัวเว็บ · z-index: -1 = อยู่หลังโลโก้/ปุ่ม */
+@supports (backdrop-filter: blur(2px)) {
+  .site-header { background: transparent; }
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(16, 20, 26, 0.72); /* = --bg ที่ opacity 0.72 */
+    backdrop-filter: blur(12px) saturate(1.4);
+  }
+}
+.logo-text { font-family: var(--font-display); font-weight: 400; color: var(--text-dim); letter-spacing: -0.01em; }
+.logo-text b { font-weight: 700; color: var(--text); }
+.site-header .logo:hover .logo-text,
+.site-header .logo:hover .logo-text b { color: var(--accent); }
+
+/* ---- 3. ปุ่ม: สูตรเดียวทุกหน้า ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--ctl-h);
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.18s var(--ease-out);
+}
+.btn svg { flex: none; }
+/* a:hover ทั้งเว็บขีดเส้นใต้ — ปุ่มที่เป็นลิงก์ต้องปิดเอง */
+.btn:hover { border-color: var(--accent); color: var(--accent); background: var(--bg-hover); text-decoration: none; transform: translateY(-2px); }
+.btn:active { transform: none; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* เขียนเป็น .btn.btn-primary เพื่อไม่ไปทับ .btn-primary ของหน้ายินยอม /oauth/authorize ที่ใช้คนละโครง */
+.btn.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-ink); }
+.btn.btn-ghost { background: transparent; border-color: var(--border); color: var(--text-dim); }
+
+/* ---- 4. ชิปกรอง: สูตรเดียวทั้ง 3 หน้า (หน้าแรก / watchlist / insights) ---- */
+.hm-chip,
+.wl-fchip,
+.filter-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.hm-chip:hover,
+.wl-fchip:hover,
+.filter-pills button:hover { border-color: var(--border-strong); color: var(--text); }
+.hm-chip:focus-visible,
+.wl-fchip:focus-visible,
+.filter-pills button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ที่เลือกอยู่: พื้นฟ้าจางๆ ไม่ใช่พื้นทึบ (จุดสว่างจ้าจุดเดียวบนหน้ามืด = แสบตา)
+   .filter-pills ไม่อยู่ในกฎนี้ — พื้นของปุ่มที่เลือกมาจาก .nav-slider ที่เลื่อนตาม */
+.hm-chip.on { border-color: var(--accent); background: var(--accent-wash); color: var(--accent); font-weight: 600; }
+
+/* ---- 5. การ์ดหุ้นหน้าแรก (โครงอยู่ app/home.css) ---- */
+.hm-card { background: var(--bg-card); border-radius: var(--radius-lg); }
+.hm-card:hover { border-color: var(--border-strong); transform: translateY(-3px); box-shadow: var(--shadow-2); }
+
+/* ---- 6. ช่องค้นหา: ไอคอนอยู่ในกรอบ input ---- */
+.stock-search { position: relative; }
+.ss-ico {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-faint);
+  pointer-events: none; /* กดไอคอนแล้วต้องได้ focus ที่ช่องกรอก ไม่ใช่โดนบล็อก */
+  transition: color 0.15s ease;
+}
+.stock-search input { padding-left: 42px; border-radius: var(--radius); }
+.stock-search:focus-within .ss-ico { color: var(--accent); }
+.stock-search-clear { min-height: var(--ctl-h); border-radius: var(--radius); }
+
+/* ---- 7. เมนูซ้าย: ไอคอน + ชื่อ + คำอธิบาย เรียงแนวนอน ---- */
+.menu-link {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-radius: var(--radius);
+}
+.menu-ico {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-faint);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.menu-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.menu-link:hover .menu-ico { color: var(--text); }
+.menu-link.active .menu-ico { color: var(--accent); background: var(--accent-soft); }
+/* แถบสีซ้าย = ตำแหน่งปัจจุบันแบบที่ 2 (ไม่พึ่งสีอย่างเดียว) */
+.menu-link.active::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 22px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.menu-donate .menu-ico { color: var(--green); }
+.menu-avatar {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-data);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+/* ปุ่มออกระบบเป็นไอคอน — ชื่ออยู่ใน aria-label/title ของปุ่ม */
+.menu-signout {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.menu-signout:hover { background: var(--red-wash); }
+@media (max-width: 1023px) {
+  .sidebar { background: var(--bg-raised); }
+}
+
+/* ---- 8. ดาวติดตาม: ไอคอน SVG (เดิมเป็นตัวอักษร ☆/★) ---- */
+.watch-star { display: inline-grid; place-items: center; }
+.watch-btn { min-height: var(--ctl-h); }
+.watch-btn.compact { width: var(--ctl-h); min-height: var(--ctl-h); padding: 0; justify-content: center; }
+.ticker-head .watch-btn { min-height: 30px; }
+/* ดาวบนการ์ดหน้าแรกวางทับขวาบน (ไม่กินที่ในแถว) — ที่ว่างที่ .hm-ticker กันไว้คือ 34px/30px
+   จึงย่อวงกลมให้เล็กกว่าปุ่มมาตรฐาน ไม่ให้ทับ ticker/ชื่อบริษัท แล้วขยาย "พื้นที่กด" ด้วย ::after
+   โปร่งใสรอบปุ่มแทน → นิ้วยังกดได้ 38px (มือถือ 44px) ตามเกณฑ์ ทั้งที่วงกลมเล็ก */
+.hm-star .watch-btn { position: relative; width: 28px; min-height: 28px; }
+.hm-star .watch-btn::after { content: ""; position: absolute; inset: -5px; border-radius: 999px; }
+
+/* ---- 9. hover: ยกไม่เกิน 3px ไม่มีแสงฟุ้ง (ฟีดแบ็กเดิม) ---- */
+.stock-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+.stock-card:active { transform: none; }
+.rank-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+.filter-pills button:hover { transform: none; }
+.filter-pills button:active { transform: scale(0.97); }
+.stock-search-clear:hover { transform: none; }
+.run-picker a:hover { transform: translateY(-2px); }
+
+/* ---- 10. ตัวควบคุมอื่นที่ยังไม่ใช่ .btn ให้สูงเท่ากัน ---- */
+.sort-select,
+.req-form input,
+.req-form button,
+.copy-field button { min-height: var(--ctl-h); }
+
+/* ---- 11. มือถือ: ทุกอย่างที่กดได้ ≥44px · ตัวอักษรไม่เล็กลง ---- */
+@media (max-width: 640px) {
+  :root { --ctl-h: 44px; }
+  .btn { padding: 0 18px; font-size: 15px; }
+  .hm-chip,
+  .wl-fchip,
+  .filter-pills button { min-height: 36px; font-size: 14px; padding: 0 15px; }
+  .menu-link { min-height: 44px; }
+  .watch-btn.compact { width: 40px; min-height: 40px; }
+  /* ที่ว่างข้าง ticker บนมือถือเหลือ 30px — วงกลม 26px + พื้นที่กด 44px */
+  .hm-star .watch-btn { width: 26px; min-height: 26px; }
+  .hm-star .watch-btn::after { inset: -9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover,
+  .hm-card:hover,
+  .stock-card:hover,
+  .rank-card:hover { transform: none; }
+}

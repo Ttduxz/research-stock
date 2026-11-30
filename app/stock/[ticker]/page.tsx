@@ -12,6 +12,7 @@ import ClaimList, { CheckTally, StatusLegend, checkIndex } from "@/components/Cl
 import WatchButton from "@/components/WatchButton";
 import PlanZone, { parseTranches, zoneInfo } from "@/components/PlanZone";
 import Chevron from "@/components/Chevron";
+import ScoreStrip, { emptyTally, TALLY_KEY } from "@/components/ScoreStrip";
 import StockSections from "@/components/StockSections";
 import { auth } from "@/auth";
 import { isWatching, watchlistAvailable } from "@/lib/watchlist";
@@ -214,10 +215,26 @@ export default async function StockPage({
   const hasNoteBody = noteParts.length > 0;
   const checkedCount = runChecks.filter((c) => c.review_id === latestReviewId).length;
 
+  // ใบคะแนนของหุ้นตัวนี้: ผลล่าสุดของข้อสมมุติแต่ละข้อ (checks เรียงรอบทบทวนใหม่สุดก่อน → ข้อแรกที่เจอคือผลล่าสุด)
+  // นับแบบเดียวกับหน้าแรก (listTrackRecordSlim) ตัวเลขสองหน้าจึงตรงกัน
+  const score = (() => {
+    if (checks.length === 0) return null;
+    const seen = new Set<string>();
+    const t = emptyTally();
+    for (const c of checks) {
+      const key = c.claim.replace(/\s+/g, " ").trim();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const k = TALLY_KEY[c.status];
+      if (k) t[k]++;
+    }
+    return t;
+  })();
+
   return (
     <div className="sp">
       <div className="crumbs">
-        <Link href="/">← หุ้นทั้งหมด</Link>
+        <Link href="/stocks">หุ้นทั้งหมด</Link> <span aria-hidden="true">/</span> {stock.ticker}
       </div>
 
       {/* ================= hero ================= */}
@@ -227,8 +244,8 @@ export default async function StockPage({
             <h1 className="sp-ticker">{stock.ticker}</h1>
             <p className="sp-name">
               {stock.name}
-              {stock.exchange && ` · ${stock.exchange}`}
-              {stock.sector && ` · ${stock.sector}`}
+              {stock.exchange && <span>{stock.exchange}</span>}
+              {stock.sector && <span>{stock.sector}</span>}
             </p>
           </div>
           {/* ดาวอยู่ขวาบนที่เดียว (เหมือนการ์ด /watchlist) */}
@@ -243,7 +260,8 @@ export default async function StockPage({
             </span>
             {move != null && (
               <span className={`wc-move ${move >= 0 ? "up" : "dn"}`} title={moveTitle}>
-                {move > 0 ? "▲" : move < 0 ? "▼" : ""} {Math.abs(move).toFixed(1)}%
+                {move > 0 ? "+" : move < 0 ? "−" : ""}
+                {Math.abs(move).toFixed(1)}%
                 <span className="sp-sr"> {moveTitle}</span>
               </span>
             )}
@@ -258,6 +276,22 @@ export default async function StockPage({
           </span>
           {a && <VerdictBadge verdict={a.verdict} />}
         </div>
+
+        {score && (
+          <div className="sp-score">
+            <div className="sp-score-head">
+              <span>ผลตรวจข้อสมมุติของ {stock.ticker}</span>
+              <a href="#theories">ดูรายข้อ</a>
+            </div>
+            <ScoreStrip t={score} size="lg" />
+            <p className="sp-score-n">
+              <span className="ok">ยืนยัน <b>{score.confirmed}</b></span>
+              <span className="warn">อ่อนลง <b>{score.weakened}</b></span>
+              <span className="bad">พัง <b>{score.broken}</b></span>
+              <span className="wait">ยังบอกไม่ได้ <b>{score.early}</b></span>
+            </p>
+          </div>
+        )}
 
         {showZone && <PlanZone tranches={tranches} info={zone} price={price} live={!!quote} />}
 
@@ -306,10 +340,10 @@ export default async function StockPage({
             {runPrice != null && (
               <>
                 {" "}
-                เขียนตอนราคา {runPrice.toLocaleString()} {stock.currency} — ตัวเลขและช่วงราคาทั้งหมดในรายงานอ้างอิงราคานั้น
+                เขียนตอนราคา {runPrice.toLocaleString()} {stock.currency} ตัวเลขและช่วงราคาทั้งหมดในรายงานอ้างอิงราคานั้น
               </>
             )}
-            {targetBand && <> · เป้าราคาเป็นช่วงจากทฤษฎีทั้ง {bundle.theories.length} ข้อ</>}
+            {targetBand && <> เป้าราคาเป็นช่วงจากทฤษฎีทั้ง {bundle.theories.length} ข้อ</>}
           </p>
         )}
       </section>
@@ -321,7 +355,7 @@ export default async function StockPage({
       {/* ================= รายงานฉบับเต็ม (พับไว้) ================= */}
       {bundle?.run && (
         <StockSections>
-          <Section id="summary" title={`📋 สรุปภาพรวม — รอบวันที่ ${bundle.run.run_date}`} meta="สรุปรายงาน + ตัวเลขสำคัญ ณ วันทำรายงาน">
+          <Section id="summary" title={`สรุปภาพรวม รอบวันที่ ${bundle.run.run_date}`} meta="สรุปรายงาน + ตัวเลขสำคัญ ณ วันทำรายงาน">
             <div className="card">
               <Markdown text={bundle.run.summary_md} />
             </div>
@@ -331,7 +365,7 @@ export default async function StockPage({
           {latestReview && (
             <Section
               id="review"
-              title="🔁 ทบทวนล่าสุด"
+              title="ทบทวนล่าสุด"
               meta={
                 <>
                   {latestReview.review_date} · {STANCE_LABEL[latestReview.stance] ?? latestReview.stance} · ตรวจมาแล้ว{" "}
@@ -421,7 +455,7 @@ export default async function StockPage({
           {entryPlan?.tranches && entryPlan.tranches.length > 0 && (
             <Section
               id="entry-plan"
-              title="🎯 ราคาที่น่าสะสม — แบ่งไม้ 1/2/3"
+              title="ราคาที่น่าสะสมแบบแบ่งไม้"
               meta={`${entryPlan.tranches.length} ไม้ · ช่วงราคา เงื่อนไข และกรณีที่แผนใช้ไม่ได้`}
             >
               <div className="card">
@@ -459,7 +493,7 @@ export default async function StockPage({
           {a && (
             <Section
               id="analysis"
-              title="📊 บทวิเคราะห์เต็ม"
+              title="บทวิเคราะห์เต็ม"
               meta={keyPoints && keyPoints.length > 0 ? `ประเด็นสำคัญ ${keyPoints.length} ข้อ + บทวิเคราะห์` : "บทวิเคราะห์"}
             >
               <div className="card">
@@ -482,7 +516,7 @@ export default async function StockPage({
           {details && hasNoteBody && (
             <Section
               id="company"
-              title="🏭 ข้อมูลบริษัทและงบการเงิน"
+              title="ข้อมูลบริษัทและงบการเงิน"
               meta={noteParts.map((p) => p.label).join(" · ")}
             >
               <ResearchNote details={details} showRail={false} />
@@ -492,7 +526,7 @@ export default async function StockPage({
           {bundle.theories.length > 0 && (
             <Section
               id="theories"
-              title="🔮 ทฤษฎีและข้อสมมุติ"
+              title="ทฤษฎีและข้อสมมุติ"
               meta={
                 <>
                   {bundle.theories.length} ทฤษฎี · scenario bull/base/bear
@@ -613,7 +647,7 @@ export default async function StockPage({
           {bundle.items.length > 0 && (
             <Section
               id="raw"
-              title="🔍 แหล่งข้อมูลที่ใช้ทำรายงาน"
+              title="แหล่งข้อมูลที่ใช้ทำรายงาน"
               meta={`${bundle.items.length} แหล่งข่าว/เอกสาร`}
             >
               <p className="subtitle" style={{ marginBottom: 12 }}>

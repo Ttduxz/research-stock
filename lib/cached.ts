@@ -31,4 +31,18 @@ export const listActiveItems = unstable_cache(db.listActiveItems, ["db:listActiv
 export const listReviews = unstable_cache(db.listReviews, ["db:listReviews"], opts);
 export const listLatestReviews = unstable_cache(db.listLatestReviews, ["db:listLatestReviews"], opts);
 export const listThesisChecks = unstable_cache(db.listThesisChecks, ["db:listThesisChecks"], opts);
-export const listTrackRecordRows = unstable_cache(db.listTrackRecordRows, ["db:listTrackRecordRows"], opts);
+/**
+ * ไม่ห่อ cache โดยตั้งใจ (2026-11-30, inbox home-review-r2 ข้อ 7)
+ * ผลของ query นี้ใหญ่เกิน 2MB (เพดานของ data cache ใน Next) → ค่าใหม่ "เขียนลง cache ไม่ได้" แต่ค่าเก่าที่เคยเขียนไว้
+ * ตอนข้อมูลยังเล็ก (entry 15 ต.ค. 2569 ที่มีรอบทบทวนถึง 14 ต.ค.) ยังถูกเสิร์ฟต่อแบบ stale-while-revalidate ไม่มีวันหมด
+ * หน้าแรก / ผลงานย้อนหลัง / สำรวจหุ้น / login จึงเคยโชว์ตัวเลขและ "ทบทวนล่าสุด 14 ต.ค." ค้าง ทั้งที่ DB มีถึง 19 พ.ย.
+ * อ่านตรงจาก DB ทุกครั้ง = พฤติกรรมเดียวกับที่ cache ทำได้จริงอยู่แล้ว (เกิน 2MB ไม่เคยถูกเก็บ) แต่ไม่ค้างของเก่า
+ */
+export const listTrackRecordRows = db.listTrackRecordRows;
+/**
+ * ผลตรวจแบบเบา (ไม่มีข้อความ ~150KB) — หน้าแรก / ผลงานย้อนหลัง / สำรวจหุ้น / login ใช้ตัวนี้นับตัวเลข
+ * เล็กกว่าเพดาน 2MB ของ data cache มาก จึง cache 60 วินาทีได้เหมือน query อื่น (ไม่เจอปัญหาค่าค้างแบบ listTrackRecordRows)
+ */
+export const listTrackRecordSlim = unstable_cache(db.listTrackRecordSlim, ["db:listTrackRecordSlim"], opts);
+/** ข้อความเต็มเฉพาะข้อที่หน้านั้นแสดงจริง (≤ ~100 ข้อต่อหน้า) — ไม่ cache: key ต่างกันทุกหน้า/ตัวกรอง */
+export const getTrackRecordDetails = db.getTrackRecordDetails;

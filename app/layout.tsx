@@ -1,36 +1,26 @@
 import type { Metadata } from "next";
-import { Sarabun, IBM_Plex_Mono } from "next/font/google";
-import Link from "next/link";
+import { Anuphan, Inter } from "next/font/google";
 import { Suspense } from "react";
 import MotionLayer from "@/components/MotionLayer";
 import PageViewLogger from "@/components/PageViewLogger";
-import SiteSidebar from "@/components/SiteSidebar";
+import GlobalNav from "@/components/nav/GlobalNav";
+import SiteFooter from "@/components/nav/SiteFooter";
 import { auth, signOut } from "@/auth";
 import { isAdmin } from "@/lib/admin";
 import "./globals.css";
+import "./theme-v2.css";
+// token ชุดใหม่ (docs/design-brief.md ข้อ 4) ต้องโหลดหลัง CSS ชุดเก่า — แปลงตัวแปรเก่าเป็นโทนใหม่ด้วย
+import "./tokens.css";
+import "./nav.css";
 
 // รันก่อน body วาดครั้งแรก เพื่อตัดสินใจว่าจะเปิด motion ไหม — กันภาพ "โผล่มาก่อนแล้วค่อยหายไป reveal"
 // ถ้า JS ปิดทั้งหมด จะไม่มีคลาสไหนถูกใส่ → CSS ของ motion ไม่ทำงาน เนื้อหาแสดงครบตามปกติ
 const MOTION_BOOT = `try{document.documentElement.classList.add(window.matchMedia('(prefers-reduced-motion: reduce)').matches?'motion-off':'motion-ready')}catch(e){}`;
 
-// แถบเมนูซ้ายที่ผู้ใช้พับไว้ต้องพับตั้งแต่เฟรมแรก — ถ้ารอ React อ่าน localStorage แถบจะโผล่แล้วค่อยหุบทุกครั้งที่เปลี่ยนหน้า
-const SIDEBAR_BOOT = `try{if(localStorage.getItem('sb-collapsed')==='1')document.documentElement.classList.add('sb-collapsed')}catch(e){}`;
-
-// Sarabun = ฟอนต์ไทยมีหัว (looped) อ่านรายงานยาวๆ สบายตากว่าแบบไม่มีหัว
-const sarabun = Sarabun({
-  subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-thai",
-});
-
-// IBM Plex Mono = ฟอนต์ตัวเลข/ป้ายกำกับ (ไม่มีไทย — ตัวไทยจะ fallback ไป Sarabun ทีละตัวอักษรเอง)
-// จำเป็นสำหรับรายงานการเงิน: ตัวเลขความกว้างเท่ากันทุกตัว ตารางจึงเรียงเป็นคอลัมน์จริง
-// และป้ายกำกับตัวพิมพ์ใหญ่เล็กๆ อ่านเป็น "เครื่องมือวัด" ไม่ปนกับเนื้อความ
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono",
-});
+// ฟอนต์ (brief ข้อ 4.2): Inter = อังกฤษ/ตัวเลข (tabular) · Anuphan = ไทย — font stack ใน app/tokens.css
+// Inter ไม่มีตัวไทย ตัวไทยจึงตกไปใช้ Anuphan เองโดยไม่ต้องแยก span
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
+const anuphan = Anuphan({ subsets: ["thai", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-anuphan" });
 
 // ลิงก์ที่แชร์ใน LINE/Facebook — crawler ไม่ได้ login จึงถูก redirect ไป /login เสมอ และเห็นแค่ข้อมูลชุดนี้ + app/opengraph-image.tsx
 // (ไม่ใส่ title.template: หน้าต่างๆ ตั้ง title แบบ "X | Tee Stock Research" ไว้เองแล้ว ใส่ template จะได้ชื่อเว็บซ้ำสองรอบ)
@@ -60,16 +50,17 @@ export const metadata: Metadata = {
   },
 };
 
+// เมนูตอน login: ใช้ session จริงเท่านั้น — เทสหัวเว็บตอน login สร้าง session cookie จริงเฉพาะตอนเทส (scripts/test-web-lib.mjs)
+// ไม่มีโค้ดพิเศษสำหรับเทสใน layout (เดิม NAV_FIXTURE ถอดออก 2026-11-30 · inbox redesign-all-pages ขั้น B)
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   const email = session?.user?.email ?? null;
   return (
     // suppressHydrationWarning: สคริปต์ boot ด้านล่างใส่คลาสบน <html> ก่อน React hydrate (motion-ready / sb-collapsed)
     // ซึ่งตั้งใจให้ต่างจาก HTML ฝั่ง server — มีผลเฉพาะ attribute ของ <html> เอง ไม่ปิดคำเตือนของลูกข้างใน
-    <html lang="th" className={`${sarabun.variable} ${plexMono.variable}`} suppressHydrationWarning>
+    <html lang="th" className={`${inter.variable} ${anuphan.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
-        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_BOOT }} />
       </head>
       <body>
         <MotionLayer />
@@ -78,36 +69,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <PageViewLogger />
           </Suspense>
         )}
-        <header className="site-header">
-          <div className="masthead">
-            {email && (
-              <SiteSidebar
-                email={email}
-                admin={isAdmin(email)}
-                signOutAction={async () => {
-                  "use server";
-                  await signOut({ redirectTo: "/login" });
-                }}
-              />
-            )}
-            <Link href="/" className="logo">
-              <span className="logo-mark" aria-hidden="true" />
-              Tee Stock Research
-            </Link>
-          </div>
-        </header>
-        {/* has-sidebar: จอกว้างเว้นที่ซ้ายให้แถบเมนู (หน้า login ไม่มีแถบ จึงไม่ต้องเว้น) */}
-        <div className={`page-shell ${email ? "has-sidebar" : ""}`}>
+        <GlobalNav
+          email={email}
+          admin={!!email && isAdmin(email)}
+          signOutAction={async () => {
+            "use server";
+            await signOut({ redirectTo: "/login" });
+          }}
+        />
+        <div className="page-shell">
           <main className="container">{children}</main>
-          {email && (
-            <div className="container footer-donate">
-              รายงานมีประโยชน์กับคุณไหม? <Link href="/donate">เลี้ยงกาแฟคนทำระบบผ่าน PromptPay →</Link>
-            </div>
-          )}
-          <footer className="container disclaimer">
-            ข้อมูลในระบบนี้สร้างโดย AI pipeline เพื่อการศึกษาเท่านั้น
-            ไม่ใช่คำแนะนำการลงทุน โปรดตรวจสอบข้อมูลจากแหล่งทางการก่อนตัดสินใจใดๆ
-          </footer>
+          <SiteFooter />
         </div>
       </body>
     </html>

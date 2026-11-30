@@ -1,3 +1,4 @@
+import { currencyCode } from "@/lib/sectors";
 interface ScenarioPoint {
   target?: number;
   probability?: number;
@@ -38,9 +39,9 @@ export default function ScenarioLadder({
   const fmtPrice = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 });
 
   const points: { key: "bear" | "base" | "bull"; label: string; sc: ScenarioPoint }[] = [
-    { key: "bear", label: "BEAR", sc: bear },
-    { key: "base", label: "BASE", sc: base },
-    { key: "bull", label: "BULL", sc: bull },
+    { key: "bear", label: "Bear", sc: bear },
+    { key: "base", label: "Base", sc: base },
+    { key: "bull", label: "Bull", sc: bull },
   ];
 
   return (
@@ -75,7 +76,7 @@ export default function ScenarioLadder({
           <div key={p.key} className={`ladder-item ${p.key}`}>
             <span className="ladder-k">{p.label}</span>
             <span className="ladder-v">
-              {fmtPrice(p.sc.target!)} {currency}
+              {fmtPrice(p.sc.target!)} {currencyCode(currency) || currency}
             </span>
             <span className="ladder-sub">
               {fmtPct(upsidePct(p.sc.target!))}

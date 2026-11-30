@@ -1,0 +1,42 @@
+/* /methodology — ใช้ token จาก app/tokens.css + คลาสร่วม hp- จาก app/home.css · คลาสเฉพาะหน้าขึ้นต้น mt- */
+
+.mt { max-width: 880px; }
+.mt-head { padding: var(--sp-6) 0 var(--sp-5); border-bottom: 1px solid var(--c-border); }
+.hp .mt-title { font-size: var(--fs-page); font-weight: 700; line-height: 1.3; color: var(--c-forest); text-wrap: balance; }
+.mt-lede { margin: var(--sp-4) 0 0; max-width: 64ch; font-size: 17px; line-height: 1.75; color: var(--c-text-2); }
+.mt-toc { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin-top: var(--sp-5); }
+.mt-toc a { font-size: 14px; font-weight: 600; color: var(--c-green); text-decoration: none; }
+.mt-toc a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.mt-sec { margin-top: var(--sp-8); }
+.mt-sec > .hp-h2 { margin-bottom: var(--sp-3); }
+.mt-p { margin: 0 0 var(--sp-4); max-width: var(--w-read); font-size: 15px; line-height: 1.75; color: var(--c-text-2); }
+.mt-p b { color: var(--c-text); font-weight: 600; }
+
+.mt-steps { list-style: none; margin: var(--sp-5) 0 0; padding: 0; }
+.mt-step { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: var(--sp-4); padding-bottom: var(--sp-6); }
+.mt-step:not(:last-child)::after { content: ""; position: absolute; top: 40px; bottom: 6px; left: 17px; width: 1px; background: var(--c-green-2); opacity: 0.5; }
+.mt-step-body { min-width: 0; padding-top: 4px; }
+.hp .mt-step-t { font-size: 18px; font-weight: 700; line-height: 1.45; color: var(--c-text); }
+.mt-step-who { margin: 2px 0 0; font-size: var(--fs-meta); font-weight: 600; color: var(--c-green); }
+.mt-step-d { margin: var(--sp-2) 0 0; font-size: 15px; line-height: 1.7; color: var(--c-text); }
+.mt-step-body ul { margin: var(--sp-2) 0 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.mt-step-body li { font-size: 14px; line-height: 1.7; color: var(--c-text-2); }
+
+.mt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); margin-top: var(--sp-4); }
+.mt-two > div { min-width: 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-text); }
+
+.mt-list { margin: 0 0 var(--sp-4); padding-left: 1.1em; display: grid; gap: var(--sp-2); max-width: var(--w-read); }
+.mt-list li { font-size: 15px; line-height: 1.75; color: var(--c-text-2); }
+.mt-list b { color: var(--c-text); font-weight: 600; }
+
+.mt-limits { padding: var(--sp-6); background: var(--c-soft); border-radius: var(--r-lg); }
+.mt-cta { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-5); }
+
+@media (max-width: 640px) {
+  .mt-head { padding-top: var(--sp-3); }
+  .mt-lede { font-size: 16px; }
+  .mt-two { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+  .mt-limits { padding: var(--sp-5) var(--sp-4); border-radius: var(--r-md); }
+  .mt-cta .ui-btn { flex: 1 1 140px; }
+}

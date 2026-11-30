@@ -103,10 +103,13 @@ export default function PlanZone({
             <span className="pzb-gap" style={{ left: `${gapFrom}%`, width: `${nowX - gapFrom}%` }} />
           )}
           {tranches.map((t, i) => {
-            const left = at(t.low);
-            const width = Math.max(at(t.high) - left, 6);
+            const width = Math.max(at(t.high) - at(t.low), 6);
+            const left = Math.min(at(t.low), 100 - width);
+            // ขีดราคาอยู่ในช่องนี้ → ย้ายเลขไม้ไปฝั่งที่ว่างกว่า ไม่ให้ขีดทับเลข
+            const hasNow = nowX >= left && nowX <= left + width;
+            const side = hasNow ? (nowX - left > left + width - nowX ? " num-start" : " num-end") : "";
             return (
-              <span key={i} className={`pzb-zone z${Math.min(i + 1, 3)}`} style={{ left: `${Math.min(left, 100 - width)}%`, width: `${width}%` }}>
+              <span key={i} className={`pzb-zone z${Math.min(i + 1, 3)}${side}`} style={{ left: `${left}%`, width: `${width}%` }}>
                 {i + 1}
               </span>
             );

@@ -188,3 +188,7 @@
   .tr2-step p { font-size: 16px; }
   .tr2 .fin-tbl thead th { font-size: 13px; }
 }
+
+/* ตัวกรอง/หน้าเป็นลิงก์แล้ว (แบ่งหน้าฝั่ง server · components/ClaimFeed.tsx) */
+a.tr2-chip, a.tr2-more-btn { text-decoration: none; }
+a.tr2-more-btn { display: inline-flex; align-items: center; }

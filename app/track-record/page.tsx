@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import type { TrackRecordRow } from "@/lib/db";
-import { listTrackRecordRows } from "@/lib/cached";
+import type { TrackRecordRow, TrackRecordSlimRow } from "@/lib/db";
+import { listTrackRecordSlim, getTrackRecordDetails } from "@/lib/cached";
 import {
   tally,
   byConfidence,
@@ -18,14 +18,14 @@ import {
 } from "@/lib/track-record";
 import { segmentOf, segmentLabel } from "@/lib/segments";
 import { InlineMarkdown } from "@/components/Markdown";
-import ClaimFeed, { ALL_TAB, type FeedTab } from "@/components/ClaimFeed";
+import ClaimFeed, { ALL_TAB, ALL_STOCKS, feedHref, type FeedTab } from "@/components/ClaimFeed";
 import TrackClaimCard from "@/components/TrackClaimCard";
 import "./track-record.css";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Track Record | Tee Stock Research",
+  title: "ผลงานย้อนหลัง | Tee Stock Research",
   description: "ทฤษฎีที่ทีม theorie ตั้งไว้ แม่นแค่ไหนเมื่อเจอหลักฐานจริง — สถิติจากรอบทบทวนรายสัปดาห์",
 };
 
@@ -91,12 +91,12 @@ const FEED_TABS: (FeedTab & { key: FeedGroup | typeof ALL_TAB })[] = [
 ];
 const GROUP_RANK = new Map(FEED_TABS.map((t, i) => [t.key, i]));
 
-/** การ์ดต่อหน้าในรายการ — มากกว่านี้กด "แสดงเพิ่ม" (ข้อทั้งหมดหลายร้อย) */
+/** การ์ดต่อหน้าในรายการ — แบ่งหน้าฝั่ง server (ข้อทั้งหมดเป็นพัน) ดู components/ClaimFeed.tsx */
 const PAGE_SIZE = 24;
 /** ข้อ "เริ่มไม่ใช่" ที่ยกขึ้นมาในส่วนข้อพลาด — ที่เหลืออยู่ในรายการด้านล่าง */
 const WEAK_PREVIEW = 6;
 
-function feedGroup(r: TrackRecordRow): FeedGroup {
+function feedGroup(r: Pick<TrackRecordRow, "status" | "claim_type" | "impact">): FeedGroup {
   if (r.status === "too-early") return "wait";
   if (r.claim_type === "risk") {
     // ใช้ impact ที่ reviewer ระบุก่อน — risk บางข้อคือ "ความเสี่ยงที่ทฤษฎีจะผิด" ซึ่งเกิดจริงแล้วกลับดีต่อหุ้น
@@ -295,14 +295,12 @@ function ClaimDetail({ r }: { r: TrackRecordRow }) {
 }
 
 /** การ์ดในรายการ: ticker + ผล / ข้อความ 3 บรรทัด / ประเภท + วันที่ตรวจ */
-function ClaimCard({ r, hidden }: { r: TrackRecordRow; hidden: boolean }) {
+function ClaimCard({ r }: { r: TrackRecordRow }) {
   const o = outcome(r);
   return (
     <TrackClaimCard
       className="tr2-card"
       ticker={r.ticker}
-      group={feedGroup(r)}
-      hidden={hidden}
       title={<DialogTitle r={r} />}
       detail={<ClaimDetail r={r} />}
       face={
@@ -450,8 +448,16 @@ function GroupTable({ groups, firstCol, showExpected = false }: { groups: Group[
   );
 }
 
-export default async function TrackRecordPage() {
-  const rows = await listTrackRecordRows();
+type SearchParams = { tab?: string; stock?: string; page?: string };
+
+/**
+ * ตัวเลขสรุปทุกตัวคิดจาก listTrackRecordSlim() (ผลล่าสุดของทุกข้อ ไม่มีข้อความ) — ชุดเดียวกับหน้าแรก
+ * ข้อความเต็มดึงเฉพาะข้อที่แสดงในหน้านี้: ข้อที่ผิดทั้งหมด + "เริ่มไม่ใช่" WEAK_PREVIEW ข้อ + การ์ดหน้าปัจจุบัน
+ * (เดิมดึงข้อความทุกข้อ ~3.9MB แล้ว render การ์ด+dialog ทุกใบ HTML ~21MB · inbox 2026-11-30-redesign-all-pages ขั้น B)
+ */
+export default async function TrackRecordPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const sp = await searchParams;
+  const rows = await listTrackRecordSlim();
   const thesis = rows.filter(isThesisClaim);
   const risks = rows.filter((r) => !isThesisClaim(r));
 
@@ -467,9 +473,10 @@ export default async function TrackRecordPage() {
       : null;
   const companies = new Set(rows.map((r) => r.ticker)).size;
 
-  const byGroup = new Map<FeedGroup, TrackRecordRow[]>();
+  const byGroup = new Map<FeedGroup, TrackRecordSlimRow[]>();
   for (const r of rows) byGroup.set(feedGroup(r), [...(byGroup.get(feedGroup(r)) ?? []), r]);
-  const newestFirst = (a: TrackRecordRow, b: TrackRecordRow) =>
+  // sort เสถียร: วันตรวจใหม่สุด → ticker → ลำดับเดิมจาก query (review_id DESC, id ASC)
+  const newestFirst = (a: TrackRecordSlimRow, b: TrackRecordSlimRow) =>
     b.review_date.localeCompare(a.review_date) || a.ticker.localeCompare(b.ticker);
   const wrong = [...(byGroup.get("wrong") ?? [])].sort(newestFirst);
   const weak = [...(byGroup.get("weak") ?? [])].sort(newestFirst);
@@ -480,6 +487,33 @@ export default async function TrackRecordPage() {
     (a, b) => (GROUP_RANK.get(feedGroup(a)) ?? 99) - (GROUP_RANK.get(feedGroup(b)) ?? 99) || newestFirst(a, b)
   );
 
+  // ---- ตัวกรอง + หน้า (จาก URL — ค่าที่ไม่รู้จักตกเป็นค่าเริ่มต้น) ----
+  const tab = FEED_TABS.some((t) => t.key === sp.tab) ? sp.tab! : ALL_TAB;
+  const tickerSet = new Set(rows.map((r) => r.ticker));
+  const stock = sp.stock && tickerSet.has(sp.stock.toUpperCase()) ? sp.stock.toUpperCase() : ALL_STOCKS;
+  const inTab = (r: TrackRecordSlimRow) => tab === ALL_TAB || feedGroup(r) === tab;
+  const inStock = (r: TrackRecordSlimRow) => stock === ALL_STOCKS || r.ticker === stock;
+  const counts = new Map<string, number>();
+  for (const r of feed) {
+    if (!inStock(r)) continue;
+    counts.set(feedGroup(r), (counts.get(feedGroup(r)) ?? 0) + 1);
+    counts.set(ALL_TAB, (counts.get(ALL_TAB) ?? 0) + 1);
+  }
+  const tickerCounts = new Map<string, number>();
+  for (const r of feed) tickerCounts.set(r.ticker, (tickerCounts.get(r.ticker) ?? 0) + (inTab(r) ? 1 : 0));
+  const tickers = [...tickerCounts.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const filtered = feed.filter((r) => inTab(r) && inStock(r));
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageNo = Math.min(pages, Math.max(1, Math.floor(Number(sp.page)) || 1));
+  const pageRows = filtered.slice((pageNo - 1) * PAGE_SIZE, pageNo * PAGE_SIZE);
+
+  // ข้อความเต็มเฉพาะข้อที่แสดง
+  const shownWeak = weak.slice(0, WEAK_PREVIEW);
+  const details = await getTrackRecordDetails([...wrong, ...shownWeak, ...pageRows].map((r) => r.id));
+  const full = new Map(details.map((d) => [d.id, d]));
+  const withText = (list: TrackRecordSlimRow[]) =>
+    list.map((r) => full.get(r.id)).filter((r): r is NonNullable<typeof r> => !!r);
+
   const segments = groupBy(thesis, (r) => segmentLabel(segmentOf(r.sector)));
   const calib = calibrationVerdict(thesis);
   const bw = bestAndWorst(segments);
@@ -487,7 +521,6 @@ export default async function TrackRecordPage() {
 
   return (
     <div className="tr2">
-      <p className="tr2-eyebrow">Track Record</p>
       <h1 className="tr2-title">ผลงานย้อนหลัง</h1>
       <p className="tr2-lead">
         ทุกสัปดาห์ผู้ตรวจนำข้อสรุปในรายงานเดิมมาตัดสินด้วยหลักฐานใหม่ที่มีลิงก์อ้างอิง หน้านี้รวมผลทั้งที่ถูกและผิด
@@ -546,7 +579,7 @@ export default async function TrackRecordPage() {
                     </small>
                   </dt>
                   <dd>
-                    <a href="#claims-risk-hit">{riskHitN}</a>
+                    <Link href={feedHref("risk-hit", ALL_STOCKS)}>{riskHitN}</Link>
                   </dd>
                 </div>
                 <div className="tr2-row">
@@ -605,8 +638,8 @@ export default async function TrackRecordPage() {
               <p className="tr2-empty">ยังไม่มีข้อที่หลักฐานหักล้าง</p>
             ) : (
               <div className="tr2-misses">
-                {wrong.map((r) => (
-                  <MissRow key={`${r.ticker}-${r.claim}`} r={r} />
+                {withText(wrong).map((r) => (
+                  <MissRow key={r.id} r={r} />
                 ))}
               </div>
             )}
@@ -621,14 +654,14 @@ export default async function TrackRecordPage() {
                   </span>
                 </div>
                 <div className="tr2-misses">
-                  {weak.slice(0, WEAK_PREVIEW).map((r) => (
-                    <MissRow key={`${r.ticker}-${r.claim}`} r={r} />
+                  {withText(shownWeak).map((r) => (
+                    <MissRow key={r.id} r={r} />
                   ))}
                 </div>
                 {weak.length > WEAK_PREVIEW && (
-                  <a className="tr2-link" href="#claims-weak">
+                  <Link className="tr2-link" href={feedHref("weak", ALL_STOCKS)}>
                     ดูทั้งหมด {weak.length} ข้อ →
-                  </a>
+                  </Link>
                 )}
               </>
             )}
@@ -643,12 +676,15 @@ export default async function TrackRecordPage() {
             </div>
             <ClaimFeed
               tabs={FEED_TABS}
-              items={feed.map((r) => ({ group: feedGroup(r), ticker: r.ticker }))}
-              defaultTab={ALL_TAB}
+              counts={counts}
+              tickers={tickers}
+              tab={tab}
+              stock={stock}
+              page={pageNo}
               pageSize={PAGE_SIZE}
             >
-              {feed.map((r, i) => (
-                <ClaimCard key={`${r.ticker}-${r.claim}`} r={r} hidden={i >= PAGE_SIZE} />
+              {withText(pageRows).map((r) => (
+                <ClaimCard key={r.id} r={r} />
               ))}
             </ClaimFeed>
           </section>

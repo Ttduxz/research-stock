@@ -60,6 +60,14 @@ const COUNT_SELECTOR = [
   ".meter-top b",
 ].join(",");
 
+/**
+ * ปิด 2026-10-15 (skill frontend-design): หัวข้อ/การ์ดทุกชิ้นค่อยๆ เลื่อนขึ้นตอนเลื่อนจอ และตัวเลขนับจาก 0
+ * เป็นการเคลื่อนไหวที่ไม่มีใครสั่ง ทำให้หน้า "ดูเป็นงาน AI" — แถมตัวเลขการเงินระหว่างนับเป็นค่าปลอมชั่วคราว
+ * คงไว้: กราฟเส้นลากตัวเอง (3) + แถบความคืบหน้าการอ่าน (4) · เปิดกลับ = ตั้งเป็น true
+ */
+const REVEAL_ON = false;
+const COUNT_ON = false;
+
 const STAGGER_MS = 70;
 const STAGGER_MAX = 420;
 const REVEAL_MS = 580;
@@ -271,7 +279,7 @@ export default function MotionLayer() {
         return false;
       };
 
-      document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((el) => {
+      if (REVEAL_ON) document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR).forEach((el) => {
         if (el.dataset.reveal !== undefined || el.dataset.rin !== undefined) return;
         if (el.closest(".md")) return; // หัวข้อ/ย่อหน้าใน markdown ไม่ต้อง reveal ทีละอัน
         if (givingUp && !isHydrated(el)) {
@@ -292,7 +300,7 @@ export default function MotionLayer() {
         revealIO.observe(el);
       });
 
-      document.querySelectorAll<HTMLElement>(COUNT_SELECTOR).forEach((el) => {
+      if (COUNT_ON) document.querySelectorAll<HTMLElement>(COUNT_SELECTOR).forEach((el) => {
         if (el.dataset.cu !== undefined) return;
         if (givingUp && !isHydrated(el)) return; // ไม่นับ ปล่อยเป็นค่าจริง
         if (!ready(el)) return;

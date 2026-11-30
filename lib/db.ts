@@ -858,3 +858,142 @@ export async function listTrackRecordRows(): Promise<TrackRecordRow[]> {
   `);
   return latestOnly(plainRows<TrackRecordRow>(rs));
 }
+
+// ---------- Track record แบบเบา (2026-11-30 inbox redesign-all-pages ขั้น B) ----------
+// listTrackRecordRows() ดึงข้อความเต็มทุกข้อ (~3.9MB) — หน้าเว็บที่ต้องการแค่ตัวเลขสรุป/ตัวกรอง ใช้ชุดนี้แทน:
+//   listTrackRecordSlim()       = ผลล่าสุดของทุก claim แต่เก็บเฉพาะคอลัมน์สั้น (ไม่มีข้อความ) → นับ/จัดกลุ่ม/แบ่งหน้า
+//   getTrackRecordDetails(ids)  = ข้อความเต็มเฉพาะข้อที่จะแสดงจริงในหน้านั้น
+// กฎ "ผลล่าสุดของแต่ละ claim" ต้องเหมือน listTrackRecordRows ทุกประการ: key = ticker + claim ที่ยุบช่องว่าง,
+// เรียง review_date DESC, review_id DESC, id ASC แล้วเก็บแถวแรก — ทำใน SQL ด้วย ROW_NUMBER() (scripts/test-home-metrics.mjs เทียบกับวิธีเดิม)
+
+/** แถวผลตรวจแบบเบา — พอสำหรับ tally / groupBy / ตัวกรองของหน้า /track-record และหน้าแรก */
+export interface TrackRecordSlimRow {
+  /** thesis_checks.id ของผลล่าสุด — ใช้ดึงรายละเอียดด้วย getTrackRecordDetails */
+  id: number;
+  ticker: string;
+  claim_type: string;
+  status: string;
+  review_date: string;
+  confidence: number | null;
+  sector: string | null;
+  verdict: string | null;
+  /** good | bad | mixed — ใช้แยกกลุ่มความเสี่ยง (กระทบ/ไม่กระทบหุ้น) */
+  impact: string | null;
+}
+
+export type TrackRecordDetailRow = TrackRecordRow & { id: number };
+
+/** ยุบ whitespace ของ claim ใน SQL ให้ได้ key เดียวกับ claim.replace(/\s+/g, " ").trim() (ช่องว่างซ้อนถูกยุบซ้ำ 4 รอบ = ยาวได้ถึง 16 ช่อง) */
+const CLAIM_KEY_SQL = (() => {
+  let x = "replace(replace(replace(replace(c.claim, char(13), ' '), char(10), ' '), char(9), ' '), char(12), ' ')";
+  for (let i = 0; i < 4; i++) x = `replace(${x}, '  ', ' ')`;
+  return `trim(${x})`;
+})();
+
+const LATEST_CHECKS_SQL = `
+  SELECT id FROM (
+    SELECT c.id, ROW_NUMBER() OVER (
+      PARTITION BY c.ticker, ${CLAIM_KEY_SQL}
+      ORDER BY rv.review_date DESC, c.review_id DESC, c.id ASC
+    ) AS rn
+    FROM thesis_checks c JOIN reviews rv ON rv.id = c.review_id
+  ) WHERE rn = 1`;
+
+function snapshotTrackRows(s: Snapshot): TrackRecordDetailRow[] {
+  const reviewDate = new Map((s.reviews ?? []).map((r) => [r.id, r.review_date]));
+  const rows = (s.thesis_checks ?? [])
+    .map((c): TrackRecordDetailRow => {
+      const run = s.research_runs.find((r) => r.id === c.origin_run_id);
+      const theory = s.theories.find((t) => t.run_id === c.origin_run_id && t.title === c.theory_title);
+      return {
+        id: c.id,
+        ticker: c.ticker,
+        claim_type: c.claim_type,
+        claim: c.claim,
+        status: c.status,
+        evidence_md: c.evidence_md,
+        sources_json: c.sources_json,
+        if_md: c.if_md ?? null,
+        then_md: c.then_md ?? null,
+        because_md: c.because_md ?? null,
+        so_md: c.so_md ?? null,
+        impact: c.impact ?? null,
+        theory_title: c.theory_title,
+        review_date: reviewDate.get(c.review_id) ?? "",
+        origin_run_date: run?.run_date ?? null,
+        confidence: theory?.confidence ?? null,
+        sector: s.stocks.find((x) => x.ticker === c.ticker)?.sector ?? null,
+        verdict: s.analyses.find((a) => a.run_id === c.origin_run_id)?.verdict ?? null,
+      };
+    })
+    .sort((a, b) => b.review_date.localeCompare(a.review_date));
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const key = `${r.ticker}|${r.claim.replace(/\s+/g, " ").trim()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** ผลล่าสุดของทุก claim แบบไม่มีข้อความ — ลำดับเดียวกับ listTrackRecordRows (รอบทบทวนใหม่สุดก่อน) */
+export async function listTrackRecordSlim(): Promise<TrackRecordSlimRow[]> {
+  if (useSnapshot) {
+    const s = await loadSnapshot();
+    if (!s?.thesis_checks || !s.reviews) return [];
+    return snapshotTrackRows(s).map(({ id, ticker, claim_type, status, review_date, confidence, sector, verdict, impact }) => ({
+      id, ticker, claim_type, status, review_date, confidence, sector, verdict, impact,
+    }));
+  }
+  const rs = await getDb().execute(`
+    SELECT c.id, c.ticker, c.claim_type, c.status, c.impact, rv.review_date,
+           (SELECT t.confidence FROM theories t
+             WHERE t.run_id = c.origin_run_id AND t.title = c.theory_title LIMIT 1) AS confidence,
+           s.sector,
+           (SELECT a.verdict FROM analyses a WHERE a.run_id = c.origin_run_id LIMIT 1) AS verdict
+    FROM thesis_checks c
+    JOIN reviews rv ON rv.id = c.review_id
+    LEFT JOIN stocks s ON s.ticker = c.ticker
+    WHERE c.id IN (${LATEST_CHECKS_SQL})
+    ORDER BY rv.review_date DESC, c.review_id DESC, c.id ASC
+  `);
+  return plainRows<TrackRecordSlimRow>(rs);
+}
+
+/** ข้อความเต็มของผลตรวจตาม id (จาก listTrackRecordSlim) — คืนตามลำดับ ids ที่ส่งมา */
+export async function getTrackRecordDetails(ids: number[]): Promise<TrackRecordDetailRow[]> {
+  const want = [...new Set(ids.filter((n) => Number.isInteger(n)))];
+  if (want.length === 0) return [];
+  let rows: TrackRecordDetailRow[];
+  if (useSnapshot) {
+    const s = await loadSnapshot();
+    if (!s?.thesis_checks || !s.reviews) return [];
+    const set = new Set(want);
+    rows = snapshotTrackRows(s).filter((r) => set.has(r.id));
+  } else {
+    rows = [];
+    // แบ่งเป็นชุด กัน IN (...) ยาวเกินเพดานตัวแปรของ SQLite
+    for (let i = 0; i < want.length; i += 200) {
+      const chunk = want.slice(i, i + 200);
+      const rs = await getDb().execute({
+        sql: `
+          SELECT c.id, c.ticker, c.claim_type, c.claim, c.status, c.evidence_md, c.sources_json, c.theory_title,
+                 c.if_md, c.then_md, c.because_md, c.so_md, c.impact,
+                 rv.review_date, r.run_date AS origin_run_date,
+                 (SELECT t.confidence FROM theories t
+                   WHERE t.run_id = c.origin_run_id AND t.title = c.theory_title LIMIT 1) AS confidence,
+                 s.sector,
+                 (SELECT a.verdict FROM analyses a WHERE a.run_id = c.origin_run_id LIMIT 1) AS verdict
+          FROM thesis_checks c
+          JOIN reviews rv ON rv.id = c.review_id
+          LEFT JOIN research_runs r ON r.id = c.origin_run_id
+          LEFT JOIN stocks s ON s.ticker = c.ticker
+          WHERE c.id IN (${chunk.map(() => "?").join(",")})`,
+        args: chunk,
+      });
+      rows.push(...plainRows<TrackRecordDetailRow>(rs));
+    }
+  }
+  const byId = new Map(rows.map((r) => [Number(r.id), r]));
+  return want.map((id) => byId.get(id)).filter((r): r is TrackRecordDetailRow => !!r);
+}

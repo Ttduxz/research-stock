@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listLatestSnapshots } from "@/lib/cached";
 import { getQuotes } from "@/lib/quote";
+import { currencyCode } from "@/lib/sectors";
 import {
   rankByPrice,
   STALE_MOVE_THRESHOLD,
@@ -63,7 +64,8 @@ const entryValue = (entry: EntryZone | null): string => {
 
 const num = (n: number) =>
   n.toLocaleString("en-US", { maximumFractionDigits: n >= 100 ? 0 : 2 });
-const money = (n: number, cur: string) => `${num(n)} ${cur}`;
+// currency ใน DB บางตัวมีข้อความต่อท้าย เช่น "USD (ADR; underlying reporting currency GBP)" — โชว์แค่รหัส 3 ตัว
+const money = (n: number, cur: string) => `${num(n)} ${currencyCode(cur) || cur}`;
 const pct = (n: number, digits = 1) => `${n >= 0 ? "+" : ""}${(n * 100).toFixed(digits)}%`;
 const toneClass = (n: number) => (n > 0 ? "up" : n < 0 ? "dn" : "");
 
@@ -245,7 +247,7 @@ function RankCard({ r, rank }: { r: PriceRank; rank: number }) {
       {r.topTheory && (
         <p className="rank-theory">
           ทฤษฎีหลัก: <b>{r.topTheory}</b> —{" "}
-          <Link href={`/stock/${r.ticker}`}>อ่านรายงานเต็ม →</Link>
+          <Link href={`/stock/${r.ticker}`}>อ่านรายงานเต็ม</Link>
         </p>
       )}
     </article>

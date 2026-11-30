@@ -1,131 +1,188 @@
-import Link from "next/link";
-import { listStocksWithLatest, listHints, listTrackRecordRows } from "@/lib/cached";
-import { auth } from "@/auth";
-import { listWatchTickers, watchlistAvailable } from "@/lib/watchlist";
-import { getLatestQuotes, type Quote } from "@/lib/quote";
+import type { TrackRecordSlimRow } from "@/lib/db";
+import {
+  listStocksWithLatest,
+  listHints,
+  listTrackRecordSlim,
+  getTrackRecordDetails,
+  listLatestReviews,
+  listStockSectors,
+} from "@/lib/cached";
 import { isActiveHint } from "@/lib/hint-status";
-import { tally, isThesisClaim, outOf10, MIN_RESOLVED } from "@/lib/track-record";
-import { sectorGroup, currencyCode, SECTOR_GROUPS } from "@/lib/sectors";
-import StockBrowser, { type HomeStock } from "@/components/StockBrowser";
-import HomeHero, { type HeroStat } from "@/components/HomeHero";
-import HomeInsights from "@/components/HomeInsights";
+import { tally, isThesisClaim } from "@/lib/track-record";
+import { sectorGroup, currencyCode } from "@/lib/sectors";
+import { segmentsOfHint, segmentLabel } from "@/lib/segments";
+import { quotesWithin, dbPriceOf, fmtDay, fmtDate } from "@/lib/stock-price";
+import Hero from "@/components/home/Hero";
+import ReadGuide from "@/components/home/ReadGuide";
+import ResearchPerformance from "@/components/home/ResearchPerformance";
+import StockGrid, { type StockCardData } from "@/components/home/StockGrid";
+import InsightsSection, { type InsightCardData } from "@/components/home/InsightsSection";
+import UpdatesFeed, { type UpdateItem } from "@/components/home/UpdatesFeed";
+import Methodology from "@/components/home/Methodology";
 import "./home.css";
 
 export const dynamic = "force-dynamic";
 
-/** ราคาสดต้องไม่ทำให้หน้าแรกช้า — รอไม่เกินนี้ ที่ยังไม่มาใช้ราคาจากรอบทบทวน/รายงานแทน */
-const QUOTE_WAIT_MS = 2500;
-/** "ทบทวนใน N วัน" ของหัวหน้า — รอบทบทวนเป็นรายสัปดาห์ เผื่อ 1 วันให้คิวที่ทำข้ามวัน */
-const REVIEW_WINDOW_DAYS = 8;
+/** การ์ดหุ้นบนหน้าแรก — ที่เหลืออยู่ /stocks */
+const GRID_SIZE = 6;
+/** insight บนหน้าแรก — ที่เหลืออยู่ /insights */
+const INSIGHT_SIZE = 3;
+/** รายการรอบทบทวนล่าสุด */
+const FEED_SIZE = 4;
 
-/** วันที่ 'YYYY-MM-DD' → "18 ก.ย." */
-const fmtDay = (d: string) =>
-  new Date(d + "T00:00:00Z").toLocaleDateString("th-TH", { timeZone: "UTC", day: "numeric", month: "short" });
+const URL_RE = /https?:\/\/[^\s)\]"'<>]+/g;
 
-/** วันนี้ตามเวลาไทย ลบ n วัน → 'YYYY-MM-DD' (เทียบกับ review_date ที่เก็บเป็นวันที่ล้วน) */
-function bangkokDaysAgo(n: number): string {
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
-  const t = new Date(today + "T00:00:00Z");
-  t.setUTCDate(t.getUTCDate() - n);
-  return t.toISOString().slice(0, 10);
+function sourceUrls(rows: { sources_json: string | null }[], reviewMd: string | null): number {
+  const urls = new Set<string>();
+  for (const m of (reviewMd ?? "").matchAll(URL_RE)) urls.add(m[0]);
+  for (const r of rows) {
+    try {
+      const list = r.sources_json ? (JSON.parse(r.sources_json) as { url?: string }[]) : [];
+      for (const s of list ?? []) if (s?.url) urls.add(s.url);
+    } catch {
+      // sources_json เสีย = ไม่นับ ไม่ทำให้หน้าพัง
+    }
+  }
+  return urls.size;
 }
 
+/** บรรทัดแรกที่มีเนื้อหาของบันทึกรอบทบทวน (ตัด "- " นำหน้า) — ข้อความตรงตัว ไม่เรียบเรียงใหม่ */
+function firstLine(md: string | null): string | null {
+  const line = (md ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l.length > 0 && !/^#+\s/.test(l));
+  return line ? line.replace(/^[-*]\s+/, "") : null;
+}
+
+/** ค่ามากสุดของวันที่ 'YYYY-MM-DD' (null = ไม่มี) */
+const maxDate = (ds: (string | null | undefined)[]) =>
+  ds.reduce<string | null>((m, d) => (d && (!m || d > m) ? d : m), null);
+
+/**
+ * หน้าแรก / Market Overview (docs/design-brief.md ข้อ 6 + inbox 2026-11-30-home-review-r2)
+ * ลำดับ: บอกว่าทำอะไร → อ่านผลอย่างไร → ผลตรวจย้อนหลัง → พาไปหุ้น / Insights / รอบทบทวนล่าสุด / วิธีวิจัย
+ *
+ * วันที่ (ข้อ 7) — มีสองชนิด แสดงแยกป้ายเสมอ ไม่รวมเป็น "วิจัยล่าสุด" อันเดียว:
+ *   "รายงานฉบับล่าสุด" = research_runs.run_date · "รอบทบทวนล่าสุด" = reviews.review_date
+ *   hero / การ์ดหุ้น ใช้ listStocksWithLatest (query เดียวกัน) · ฟีดใช้ listLatestReviews · "ข้อมูล ณ" ของผลตรวจ = review_date ของแถวที่นับ
+ * ตัวเลขทุกตัวมาจาก DB ผ่าน lib/cached.ts + lib/track-record.ts (สูตรเดียวกับ /track-record) และราคาสดจาก lib/quote.ts
+ * query ส่วนประกอบพัง (ผลตรวจ/รอบทบทวน) ต้องไม่ทำให้หน้าแรกพัง — ส่วนนั้นหายไปเฉยๆ
+ */
 export default async function HomePage() {
-  // รายการ ☆ ติดตามเป็นของแต่ละคน — อ่านสด (ไม่ผ่าน cache) คู่ขนานกับข้อมูลหุ้นที่ cache ร่วมกัน
-  const session = await auth();
-  const email = session?.user?.email ?? null;
-  const [stocks, hints, watched, trackRows] = await Promise.all([
+  const [stocks, hints, sectors, trackRows, reviews] = await Promise.all([
     listStocksWithLatest(),
     listHints(),
-    email ? listWatchTickers(email) : Promise.resolve([] as string[]),
-    // สถิติของหัวหน้าเป็นแค่ส่วนประกอบ — query นี้พังต้องไม่ทำให้รายชื่อหุ้นหาย
-    listTrackRecordRows().catch(() => []),
+    listStockSectors().catch(() => ({}) as Record<string, string | null>),
+    // แบบเบา (ไม่มีข้อความ) — ตัวเลขชุดเดียวกับ /track-record · ข้อความเต็มดึงเฉพาะข้อของรอบทบทวนในฟีดด้านล่าง
+    listTrackRecordSlim().catch(() => [] as TrackRecordSlimRow[]),
+    listLatestReviews().catch(() => []),
   ]);
 
-  // ราคาสดเหมือน /watchlist แต่มีเพดานเวลา (หน้าแรกดึงทุกตัว) — ดึงไม่ทัน/ดึงไม่ได้ = ราคาจาก DB หน้าไม่พัง
-  const empty = new Map<string, Quote>();
-  const quotes =
-    stocks.length > 0
-      ? await Promise.race([
-          getLatestQuotes(stocks.map((s) => s.ticker)).catch(() => empty),
-          new Promise<Map<string, Quote>>((r) => setTimeout(() => r(empty), QUOTE_WAIT_MS)),
-        ])
-      : empty;
+  // ---- วันที่ล่าสุด: จากแถวหุ้นชุดเดียวกับการ์ด ----
+  const lastReport = maxDate(stocks.map((s) => s.latest_run_date));
+  const lastReview = maxDate(stocks.map((s) => s.latest_review_date));
 
-  const watchedSet = new Set(watched);
-  const homeStocks: HomeStock[] = stocks.map((s) => {
+  // ---- ผลตรวจ: ชุดเดียวกับ /track-record ----
+  const thesisRows = trackRows.filter(isThesisClaim);
+  const thesis = tally(thesisRows);
+  const riskTotal = trackRows.length - thesisRows.length;
+  const checkedAsOf = maxDate(thesisRows.map((r) => r.review_date));
+
+  // ---- การ์ดหุ้น: มีงานใหม่ล่าสุดก่อน (รายงานหรือรอบทบทวน แล้วแต่อันไหนใหม่กว่า) ----
+  const byTicker = new Map<string, { confirmed: number; weakened: number; broken: number }>();
+  for (const r of thesisRows) {
+    const t = byTicker.get(r.ticker) ?? { confirmed: 0, weakened: 0, broken: 0 };
+    if (r.status === "confirmed") t.confirmed++;
+    else if (r.status === "weakened") t.weakened++;
+    else if (r.status === "broken") t.broken++;
+    byTicker.set(r.ticker, t);
+  }
+  const newest = (s: (typeof stocks)[number]) => maxDate([s.latest_run_date, s.latest_review_date]) ?? "";
+  const picked = [...stocks]
+    .sort((a, b) => newest(b).localeCompare(newest(a)) || a.ticker.localeCompare(b.ticker))
+    .slice(0, GRID_SIZE);
+  const quotes = await quotesWithin(picked.map((s) => s.ticker));
+  const cards: StockCardData[] = picked.map((s) => {
     const q = quotes.get(s.ticker);
-    // ราคาจาก DB: รอบทบทวนถ้าใหม่กว่ารายงานเต็มครั้งล่าสุด (ทบทวนไม่สร้าง run ใหม่)
-    const reviewIsNewer = !!s.latest_review_date && (!s.latest_run_date || s.latest_review_date > s.latest_run_date);
-    const dbPrice = reviewIsNewer ? (s.latest_review_price ?? s.latest_price) : s.latest_price;
-    const dbDate = reviewIsNewer ? s.latest_review_date : s.latest_run_date;
+    const db = dbPriceOf(s);
     return {
       ticker: s.ticker,
       name: s.name,
-      group: sectorGroup(s.sector).key,
+      group: sectorGroup(s.sector).label,
       verdict: s.latest_verdict,
-      price: q ? q.price : dbPrice,
+      price: q ? q.price : db.price,
       currency: currencyCode(q?.currency) || currencyCode(s.currency),
       move: q?.changePct != null ? q.changePct * 100 : null,
-      asOf: !q && dbPrice != null && dbDate ? `ราคา ณ ${fmtDay(dbDate)}` : null,
-      watched: watchedSet.has(s.ticker),
+      priceNote: q ? "ราคาล่าสุด" : db.price != null && db.date ? `ราคา ณ ${fmtDay(db.date)} · ราคาสดไม่พร้อม` : null,
+      reportDate: s.latest_run_date ? fmtDay(s.latest_run_date) : null,
+      reviewDate: s.latest_review_date ? fmtDay(s.latest_review_date) : null,
+      checks: byTicker.get(s.ticker) ?? null,
     };
   });
-  homeStocks.sort((a, b) => a.ticker.localeCompare(b.ticker));
 
-  // ---- ตัวเลขหัวหน้า (ทุกตัวมาจาก DB) ----
-  const cutoff = bangkokDaysAgo(REVIEW_WINDOW_DAYS);
-  const reviewedRecently = stocks.filter((s) => s.latest_review_date && s.latest_review_date >= cutoff).length;
-  // สูตรเดียวกับการ์ด "ทฤษฎีของเราถูกบ่อยแค่ไหน?" หน้า /track-record: นับเฉพาะ assumption/catalyst ที่รู้ผลแล้ว (risk แยกเพราะความหมายกลับกัน)
-  const thesis = tally(trackRows.filter(isThesisClaim));
-  const stats: HeroStat[] = [
-    { value: String(stocks.length), label: "หุ้นในระบบ" },
-    { value: String(reviewedRecently), label: `ตัวทบทวนใน ${REVIEW_WINDOW_DAYS} วันล่าสุด` },
-  ];
-  if (thesis.confirmRate != null && thesis.resolved >= MIN_RESOLVED) {
-    stats.push({
-      value: `${outOf10(thesis.confirmRate)} ใน 10`,
-      label: `ทฤษฎีที่รู้ผลแล้วทายถูก (${thesis.resolved} ข้อ)`,
-      href: "/track-record",
-    });
-  } else if (thesis.total > 0) {
-    stats.push({ value: String(thesis.total), label: "ข้อทำนายที่ถูกตรวจแล้ว", href: "/track-record" });
-  }
-
-  // insight: 3 เรื่องที่ impact สูงสุดที่ยังมีผลอยู่ (เรื่องที่ปิดแล้วดูได้ที่ /insights)
-  const topHints = hints
+  // ---- insight: ที่ยังมีผลอยู่ impact สูงสุด (เกณฑ์เดียวกับหน้าแรกเดิม) ----
+  const insightCards: InsightCardData[] = hints
     .filter((h) => isActiveHint(h.status))
     .sort((a, b) => (b.impact_score ?? 0) - (a.impact_score ?? 0) || b.run_date.localeCompare(a.run_date))
-    .slice(0, 3);
+    .slice(0, INSIGHT_SIZE)
+    .map((h) => ({
+      slug: h.slug,
+      title: h.title,
+      dek: h.dek,
+      categories: segmentsOfHint(h.discovered_from, (t) => sectors[t]).map(segmentLabel),
+      direction: h.direction,
+      date: fmtDate(h.run_date),
+      related: (h.discovered_from ?? "")
+        .split(",")
+        .map((t) => t.trim().toUpperCase())
+        .filter(Boolean),
+    }));
+
+  // ---- รอบทบทวนล่าสุด: รอบล่าสุดของแต่ละบริษัท ----
+  const nameOf = new Map(stocks.map((s) => [s.ticker, s.name]));
+  const feedReviews = [...reviews]
+    .sort((a, b) => b.review_date.localeCompare(a.review_date) || a.ticker.localeCompare(b.ticker))
+    .slice(0, FEED_SIZE);
+  // จำนวนแหล่งอ้างอิงต้องใช้ sources_json → ดึงข้อความเต็มเฉพาะแถวของรอบในฟีด (ไม่กี่สิบแถว)
+  const inFeed = (r: TrackRecordSlimRow) => feedReviews.some((rv) => rv.ticker === r.ticker && rv.review_date === r.review_date);
+  const feedDetails = await getTrackRecordDetails(trackRows.filter(inFeed).map((r) => r.id)).catch(() => []);
+  const feed: UpdateItem[] = feedReviews.map((rv) => {
+      const rows = thesisRows.filter((r) => r.ticker === rv.ticker && r.review_date === rv.review_date);
+      const t = tally(rows);
+      return {
+        ticker: rv.ticker,
+        name: nameOf.get(rv.ticker) ?? "",
+        date: fmtDate(rv.review_date),
+        stance: rv.stance,
+        headline: firstLine(rv.review_md),
+        checks: { confirmed: t.counts.confirmed, weakened: t.counts.weakened, broken: t.counts.broken, pending: t.counts["too-early"] },
+        sources: sourceUrls(
+          feedDetails.filter((r) => r.ticker === rv.ticker && r.review_date === rv.review_date),
+          rv.review_md
+        ),
+      };
+    });
 
   return (
-    <div className="hm">
-      <HomeHero stats={stats} />
-
-      <section className="hm-all" aria-labelledby="hm-all-title">
-        <div className="hm-sec-head">
-          {/* ไม่ใช้ "หุ้นที่ติดตาม" — ชนกับเมนู "หุ้นที่ฉันติดตาม" (/watchlist) */}
-          <h2 id="hm-all-title" className="hm-sec-title">
-            หุ้นทั้งหมดในระบบ
-          </h2>
-          {stocks.length > 0 && (
-            <Link href="/best-price" className="hm-sec-link">
-              🏆 ราคาน่าสนใจที่สุดตอนนี้ →
-            </Link>
-          )}
-        </div>
-
-        {stocks.length === 0 ? (
-          <div className="empty-state">
-            ยังไม่มีข้อมูลหุ้นในระบบ — สั่ง research หุ้นตัวแรกผ่าน Claude Code ด้วยคำสั่ง{" "}
-            <code>/research-stock &lt;TICKER&gt;</code>
-          </div>
-        ) : (
-          <StockBrowser stocks={homeStocks} groups={SECTOR_GROUPS} canWatch={!!email && watchlistAvailable} />
-        )}
-      </section>
-
-      <HomeInsights hints={topHints} total={hints.length} />
+    <div className="hp">
+      <Hero
+        companies={stocks.length}
+        lastReport={lastReport ? fmtDate(lastReport) : null}
+        lastReview={lastReview ? fmtDate(lastReview) : null}
+      />
+      <ReadGuide />
+      {trackRows.length > 0 && (
+        <ResearchPerformance thesis={thesis} riskTotal={riskTotal} asOf={checkedAsOf ? fmtDate(checkedAsOf) : null} />
+      )}
+      <StockGrid stocks={cards} total={stocks.length} />
+      <InsightsSection items={insightCards} total={hints.length} />
+      <UpdatesFeed
+        items={feed}
+        lastReview={lastReview ? fmtDate(lastReview) : null}
+        lastReport={lastReport ? fmtDate(lastReport) : null}
+      />
+      <Methodology />
     </div>
   );
 }

@@ -1,0 +1,215 @@
+/* ============================================================
+   DESIGN TOKENS — Tee/Research (docs/design-brief.md ข้อ 4, 2026-11-30)
+   โหลดหลัง globals.css + theme-v2.css (app/layout.tsx) จึงชนะตัวแปรชุดเก่า
+
+   1) token ใหม่ (--c-*, --fs-*, --sp-*, --r-*) — ใช้กับ UI ที่สร้างตาม brief (nav, หน้าแรก)
+   2) แปลงตัวแปรชุดเก่า (--bg, --text, --green ...) เป็นโทนสว่างชุดเดียวกัน
+      หน้าที่ยังไม่รีดีไซน์จึงยังอ่านได้และสีเข้าชุด (หน้าตาเดิม แต่สีใหม่)
+   ============================================================ */
+
+:root {
+  /* ---- สีพื้นฐาน (brief 4.1) ---- */
+  --c-bg: #f7f8f5;
+  --c-surface: #ffffff;
+  --c-forest: #172b24;
+  --c-green: #34785a;
+  --c-green-2: #6d947a;
+  --c-gold: #d8a84e;
+  --c-soft: #e8ede8;
+  --c-border: #e2e7e1;
+  --c-muted: #78827b;
+  --c-text: #202923;
+  /* ข้อความรอง (เข้มกว่า muted ให้ผ่าน contrast 4.5:1 กับเนื้อหายาว) */
+  --c-text-2: #4d5850;
+
+  /* ---- สีความหมาย (ใช้กับสถานะเท่านั้น ไม่ใช้ตกแต่ง) ---- */
+  --c-confirmed: #34785a;
+  --c-weakened: #c18b37;
+  --c-invalidated: #c85b55;
+  --c-pending: #8a938d;
+  /* เวอร์ชันตัวหนังสือบนพื้นสว่าง (เข้มขึ้นให้อ่านออก) */
+  --c-confirmed-ink: #2b6a4e;
+  --c-weakened-ink: #8f6420;
+  --c-invalidated-ink: #a9443f;
+  --c-confirmed-wash: #e6f0ea;
+  --c-weakened-wash: #f6eedf;
+  --c-invalidated-wash: #f7e6e4;
+
+  /* ---- ตัวอักษร (brief 4.2) — Inter สำหรับอังกฤษ/ตัวเลข, Anuphan สำหรับไทย ---- */
+  --f-sans: var(--font-inter), var(--font-anuphan), "Noto Sans Thai", "Segoe UI", system-ui, sans-serif;
+  --fs-page: clamp(30px, 4vw, 40px);
+  --fs-section: clamp(22px, 2.4vw, 26px);
+  --fs-card: 17px;
+  --fs-body: 15px;
+  --fs-small: 13px;
+  --fs-meta: 12px;
+
+  /* ---- ระยะ (ฐาน 4px) ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --sp-9: 96px;
+
+  /* ---- มุมโค้ง (brief 4.4) ---- */
+  --r-sm: 6px;
+  --r-md: 12px;
+  --r-lg: 16px;
+
+  /* ---- ความกว้าง ---- */
+  --w-main: 1200px;
+  /* หัวเว็บกว้างเท่าเนื้อหา (ขอบซ้าย/ขวาตรงแนวเดียวกันที่จอ ≥1200px · inbox 2026-11-30-redesign-all-pages ขั้น B)
+     เมนูแบบเต็มใส่ได้ใน 1152px (header-sweep: guest เบียดที่ 1080 · login 1140) — ต่ำกว่า 1240 พับเป็นปุ่มเมนูอยู่แล้ว */
+  --w-nav: var(--w-main);
+  --w-read: 800px;
+  --gutter: 24px;
+
+  /* ---- motion ---- */
+  --t-fast: 160ms;
+  --t-med: 220ms;
+  --ease: cubic-bezier(0.2, 0.6, 0.3, 1);
+
+  --nav-h: 64px;
+  --bottom-nav-h: 64px;
+
+  /* ============================================================
+     ตัวแปรชุดเก่า → โทนใหม่ (หน้าที่ยังไม่รีดีไซน์ใช้)
+     ============================================================ */
+  --bg: var(--c-bg);
+  --bg-sunken: #eff2ee;
+  --bg-card: var(--c-surface);
+  --bg-raised: var(--c-surface);
+  --bg-hover: #f0f3ef;
+  --rule: var(--c-soft);
+  --border: var(--c-border);
+  --border-strong: #c9d1ca;
+  --text: var(--c-text);
+  --text-dim: var(--c-text-2);
+  --text-faint: #6c766f;
+  --accent: var(--c-green);
+  --accent-hover: #285f47;
+  --accent-soft: #e3eee7;
+  --accent-wash: rgba(52, 120, 90, 0.08);
+  --accent-ink: #ffffff;
+  --green: var(--c-confirmed-ink);
+  --green-soft: var(--c-confirmed-wash);
+  --green-wash: rgba(52, 120, 90, 0.1);
+  --yellow: var(--c-weakened-ink);
+  --yellow-soft: var(--c-weakened-wash);
+  --yellow-wash: rgba(193, 139, 55, 0.12);
+  --red: var(--c-invalidated-ink);
+  --red-soft: var(--c-invalidated-wash);
+  --red-wash: rgba(200, 91, 85, 0.1);
+  --wait: #c3cac4;
+
+  --font-display: var(--f-sans);
+  --font-data: var(--f-sans);
+  --radius: 8px;
+  --radius-sm: 6px;
+  --radius-lg: 12px;
+  --header-h: var(--nav-h);
+}
+
+/* ฟอนต์ชุดเก่าที่ CSS เดิมอ้างถึง → ชี้ไปฟอนต์ใหม่ (ไม่โหลด Plex/Chakra แล้ว) */
+html {
+  --font-thai: var(--font-inter), var(--font-anuphan);
+  --font-head: var(--font-inter), var(--font-anuphan);
+  --font-num: var(--font-inter);
+  --font-mono: var(--font-inter);
+  --sb-thumb: #c9d1ca;
+  --sb-thumb-hover: #aab4ac;
+  color-scheme: light;
+}
+
+body {
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--f-sans);
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  /* ตัวเลขกว้างเท่ากันทั้งเว็บ — ราคา/เปอร์เซ็นต์เรียงตรงหลัก */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+::selection { background: #d5e6dc; }
+
+a { color: var(--c-green); text-decoration-color: rgba(52, 120, 90, 0.35); }
+a:hover { color: var(--accent-hover); }
+:focus-visible { outline: 2px solid var(--c-green); outline-offset: 2px; border-radius: 4px; }
+
+/* ---- แก้จุดในชุดเก่าที่ฝังสีพื้นมืดไว้ ---- */
+body .btn-primary { background: var(--c-forest); color: #fff; border-color: var(--c-forest); }
+body .btn-primary:hover { background: #22392f; color: #fff; border-color: #22392f; }
+.toc { background: rgba(247, 248, 245, 0.95); }
+.sheet-backdrop { background: rgba(23, 43, 36, 0.28); }
+.wc-dialog::backdrop { background: rgba(23, 43, 36, 0.4); }
+body .container { max-width: var(--w-main); padding: var(--sp-6) var(--gutter) var(--sp-8); }
+h1, h2, h3, h4 { color: var(--c-text); }
+h2 { border-top-color: var(--c-border); }
+/* ตาราง markdown ในรายงาน/insight: กว้างกว่าจอมือถือได้ → เลื่อนในตัวตาราง ไม่ดันทั้งหน้าล้น */
+.md table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* ---- ตัวช่วยทั่วไป ---- */
+.u-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ศัพท์กดดูความหมาย (components/GlossaryText.tsx) — ขีดเส้นประ = กดได้ · คำอธิบายเปิดใต้ย่อหน้า ไม่ลอยทับ */
+.gl-term {
+  display: inline; padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-align: inherit;
+  text-decoration: underline dotted var(--c-green-2); text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+}
+.gl-term:hover, .gl-term[aria-expanded="true"] { color: var(--c-forest); text-decoration-style: solid; }
+.gl-def:not([hidden]) {
+  display: flex; align-items: flex-start; gap: var(--sp-2);
+  margin: var(--sp-2) 0 0; padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  background: var(--c-soft); border-left: 2px solid var(--c-green-2); border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.gl-def-text { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-small); line-height: 1.6; color: var(--c-text); }
+.gl-def-text b { font-weight: 700; color: var(--c-forest); }
+.gl-def-x {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--c-text-2); cursor: pointer;
+}
+.gl-def-x:hover { background: var(--c-surface); color: var(--c-text); }
+
+/* ปุ่มชุดใหม่ (brief 4.4) */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: 44px; padding: 0 var(--sp-5);
+  border-radius: var(--r-sm); border: 1px solid transparent;
+  font: 600 15px/1.2 var(--f-sans); text-decoration: none; white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.ui-btn:hover { text-decoration: none; }
+.ui-btn-primary { background: var(--c-forest); color: #fff; }
+.ui-btn-primary:hover { background: #22392f; color: #fff; }
+.ui-btn-ghost { background: transparent; color: var(--c-text); border-color: #c9d1ca; }
+.ui-btn-ghost:hover { background: var(--c-surface); border-color: var(--c-text-2); color: var(--c-text); }
+
+/* ป้ายสถานะ — สี + ข้อความเสมอ (ไม่พึ่งสีอย่างเดียว) */
+.ui-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--fs-small); font-weight: 600; line-height: 1.4; white-space: nowrap;
+}
+.ui-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.ui-status[data-s="confirmed"] { color: var(--c-confirmed-ink); }
+.ui-status[data-s="weakened"] { color: var(--c-weakened-ink); }
+.ui-status[data-s="invalidated"] { color: var(--c-invalidated-ink); }
+.ui-status[data-s="pending"] { color: var(--c-muted); }
+
+@media (max-width: 760px) {
+  :root { --gutter: 16px; --nav-h: 56px; }
+  body .container { padding: var(--sp-5) var(--gutter) calc(var(--bottom-nav-h) + var(--sp-6)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

@@ -1,4 +1,9 @@
-import type { TrackRecordRow } from "@/lib/db";
+/** คอลัมน์ขั้นต่ำที่สถิติใช้ — ทั้ง TrackRecordRow (ข้อความเต็ม) และ TrackRecordSlimRow (lib/db.ts) เข้ากันได้ */
+export interface TallyRow {
+  claim_type: string;
+  status: string;
+  confidence: number | null;
+}
 
 /**
  * สถิติความแม่นของทฤษฎี — คำนวณจากผลตัดสินของทีม reviewer เท่านั้น (ไม่ใช้ราคา)
@@ -27,7 +32,7 @@ export interface Tally {
   avgConfidence: number | null;
 }
 
-export function tally(rows: TrackRecordRow[]): Tally {
+export function tally(rows: TallyRow[]): Tally {
   const counts: Record<Status, number> = { confirmed: 0, weakened: 0, broken: 0, "too-early": 0 };
   let confSum = 0;
   let confN = 0;
@@ -49,7 +54,7 @@ export function tally(rows: TrackRecordRow[]): Tally {
   };
 }
 
-export const isThesisClaim = (r: TrackRecordRow) => (THESIS_TYPES as readonly string[]).includes(r.claim_type);
+export const isThesisClaim = (r: { claim_type: string }) => (THESIS_TYPES as readonly string[]).includes(r.claim_type);
 
 /** ช่วงความมั่นใจ — ข้อมูลจริงกระจุกอยู่ 45–75 จึงแบ่งละเอียดกว่าช่วงละ 10 */
 const CONFIDENCE_BUCKETS: { label: string; min: number; max: number }[] = [
@@ -65,7 +70,7 @@ export interface Group {
   tally: Tally;
 }
 
-export function byConfidence(rows: TrackRecordRow[]): Group[] {
+export function byConfidence(rows: TallyRow[]): Group[] {
   const groups = CONFIDENCE_BUCKETS.map((b) => ({
     label: b.label,
     tally: tally(rows.filter((r) => r.confidence != null && r.confidence >= b.min && r.confidence <= b.max)),
@@ -90,7 +95,7 @@ export interface Verdict {
  * ตอบเป็นประโยคเดียวว่าตัวเลขความมั่นใจเชื่อได้ไหม
  * เทียบกลุ่มกว้าง 2 ฝั่ง (ต่ำกว่า 60 กับ 65 ขึ้นไป) แทนช่วงปลายสุด — ช่วงปลายตัวอย่างน้อยและดูสวยเกินจริงง่าย
  */
-export function calibrationVerdict(thesis: TrackRecordRow[]): Verdict {
+export function calibrationVerdict(thesis: TallyRow[]): Verdict {
   const all = tally(thesis);
   const low = tally(thesis.filter((r) => r.confidence != null && r.confidence < 60));
   const high = tally(thesis.filter((r) => r.confidence != null && r.confidence >= 65));
@@ -117,8 +122,8 @@ export function bestAndWorst(groups: Group[]): { best: Group; worst: Group } | n
 }
 
 /** จัดกลุ่มตาม key ใดๆ เรียงจากกลุ่มที่ตัดสินได้มากสุดก่อน (กลุ่มใหญ่อ่านแนวโน้มได้น่าเชื่อกว่า) */
-export function groupBy(rows: TrackRecordRow[], key: (r: TrackRecordRow) => string): Group[] {
-  const map = new Map<string, TrackRecordRow[]>();
+export function groupBy<T extends TallyRow>(rows: T[], key: (r: T) => string): Group[] {
+  const map = new Map<string, T[]>();
   for (const r of rows) {
     const k = key(r);
     map.set(k, [...(map.get(k) ?? []), r]);

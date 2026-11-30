@@ -4,48 +4,42 @@
    hero ใช้ภาษาภาพเดียวกับการ์ด /watchlist (.wc-*, .pz*, --ps จาก globals.css)
    ============================================================ */
 
-/* ---------- hero ---------- */
-.sp .crumbs { margin-bottom: 14px; }
+/* ---------- hero (design v2 "ใบคะแนน"): ไม่มีกล่อง ticker ใหญ่เป็นตัวนำ + ใบคะแนนของหุ้นตัวนี้ ---------- */
+.sp .crumbs { margin-bottom: 18px; font-size: 13.5px; color: var(--text-faint); }
+.sp .crumbs a { color: var(--text-dim); }
 
-.sp-hero {
-  position: relative;
-  display: grid;
-  gap: 12px;
-  padding: 18px 20px 16px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
-}
-/* ขอบบนสีตามสถานะแผน — เหมือน .wc::before */
-.sp-hero::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--ps); opacity: 0.9; }
-.sp-hero.ps-no-action::before, .sp-hero.ps-none::before { opacity: 0.35; }
+.sp-hero { display: grid; gap: 18px; padding: 0 0 28px; border-bottom: 1px solid var(--border); }
 
-.sp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.sp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .sp-id { display: grid; min-width: 0; }
-.sp .sp-ticker {
-  margin: 0;
-  font-family: var(--font-data);
-  font-size: clamp(30px, 4.4vw, 40px);
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-}
-.sp-name { margin: 4px 0 0; font-size: 13.5px; color: var(--text-dim); line-height: 1.5; }
-.sp-head .watch-btn { flex: none; }
+.sp .sp-ticker { margin: 0; font-family: var(--font-data); font-size: clamp(44px, 6vw, 68px); font-weight: 700; line-height: 1; letter-spacing: 0; }
+.sp-name { margin: 10px 0 0; font-size: 14px; color: var(--text-dim); line-height: 1.6; }
+.sp-name span { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--border-strong); }
+.sp-head .watch-btn { flex: none; border-radius: var(--radius); }
 
-.sp-pricerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.sp-price { font-family: var(--font-data); font-size: 26px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.sp-cur { font-size: 14px; font-weight: 400; color: var(--text-dim); }
-.sp .sp-pricerow .wc-move { font-size: 13px; }
-.sp .wc-asof { font-size: 12px; }
+.sp-pricerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.sp-price { font-family: var(--font-data); font-size: 30px; font-weight: 600; line-height: 1.2; }
+.sp-cur { font-family: var(--font-thai); font-size: 14px; font-weight: 400; color: var(--text-dim); }
+.sp .sp-pricerow .wc-move { font-family: var(--font-data); font-size: 15px; background: transparent; padding: 0; }
+.sp .wc-asof { font-size: 13px; }
 .sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.sp-statusrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.sp .sp-statusrow .wc-status { font-size: 14.5px; }
+.sp-statusrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.sp .sp-statusrow .wc-status { font-size: 15px; }
 .sp .sp-statusrow .wc-dot { width: 10px; height: 10px; }
-.sp-hero.ps-no-action .wc-status, .sp-hero.ps-none .wc-status { font-weight: 500; }
 
-/* แถบไม้ (components/PlanZone.tsx) — ขยายช่องให้เลขไม้/ป้ายราคาใหญ่ถึง 12px ได้ */
+/* ใบคะแนนของหุ้นตัวนี้ */
+.sp-score { display: grid; gap: 10px; padding: 16px 0 0; border-top: 1px solid var(--rule); }
+.sp-score-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-dim); }
+.sp-score-head a { color: var(--text-dim); }
+.sp-score-n { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: 14px; color: var(--text-dim); }
+.sp-score-n b { font-family: var(--font-data); font-size: 18px; font-weight: 600; margin-left: 4px; }
+.sp-score-n .ok b { color: var(--green); }
+.sp-score-n .warn b { color: var(--yellow); }
+.sp-score-n .bad b { color: var(--red); }
+.sp-score-n .wait b { color: var(--text-dim); }
+
+/* แถบไม้ (components/PlanZone.tsx) */
 .sp .pz { font-size: 13px; }
 .sp .pzb { padding-bottom: 19px; }
 .sp .pzb-track { height: 20px; }
@@ -53,94 +47,52 @@
 .sp .pzb-now { height: 26px; }
 .sp .pzb-now-label { font-size: 12px; }
 
-.sp-quote .wc-k { font-size: 12.5px; }
-.sp-quote .wc-action { font-size: 15px; }
+.sp-quote { border-left: 2px solid var(--text-dim); padding-left: 14px; }
+.sp-quote .wc-k { font-size: 13px; }
+.sp-quote .wc-action { font-size: 15.5px; }
 
-/* ตัวเลขหลัก — คะแนน/ความเสี่ยง/ช่วงเป้าราคา (ทั้งหมดมีอยู่ในรายงานแล้ว) */
-.sp-keys {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: 1px;
-  margin: 0;
-  background: var(--rule);
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.sp-key { display: grid; gap: 2px; padding: 8px 12px; background: var(--bg-card); min-width: 0; }
-.sp-key dt { font-size: 12px; color: var(--text-faint); }
-.sp-key dd { margin: 0; font-family: var(--font-data); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+/* ตัวเลขหลัก: แถวเดียวคั่นด้วยเส้น ไม่ใช่กล่องมน */
+.sp-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.sp-key { display: grid; gap: 2px; padding: 10px 14px 10px 0; min-width: 0; }
+.sp-key + .sp-key { padding-left: 14px; border-left: 1px solid var(--rule); }
+.sp-key dt { font-size: 13px; color: var(--text-faint); }
+.sp-key dd { margin: 0; font-family: var(--font-data); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
 .sp-t-bear dd { color: var(--red); }
-.sp-t-base dd { color: var(--accent); }
+.sp-t-base dd { color: var(--text); }
 .sp-t-bull dd { color: var(--green); }
 
-.sp-foot { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--text-faint); }
+.sp-foot { margin: 0; font-size: 13px; line-height: 1.65; color: var(--text-faint); }
 
-/* ---------- หัวข้อพับได้ (components/StockSections.tsx) ---------- */
-.sp-secs { margin-top: 28px; }
-.sp-secs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.sp .sp-secs-title { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 600; }
+/* ---------- หัวข้อพับได้ (components/StockSections.tsx): รายการคั่นด้วยเส้น ไม่มีกล่อง ---------- */
+.sp-secs { margin-top: 36px; }
+.sp-secs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--text); }
+.sp .sp-secs-title { margin: 0; padding: 0; border: 0; font-size: 20px; font-weight: 600; }
 .sp .sp-secs-title::before { display: none; }
 .sp-toggle-all {
-  flex: none;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: transparent;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
+  flex: none; min-height: 34px; padding: 0 12px; border-radius: var(--radius);
+  border: 1px solid var(--border-strong); background: transparent; color: var(--text);
+  font: inherit; font-size: 13.5px; cursor: pointer;
 }
-.sp-toggle-all:hover { color: var(--accent); border-color: var(--accent); }
-.sp-toggle-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-toggle-all:hover { background: var(--bg-hover); }
 
-.sp-sec {
-  margin-bottom: 8px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-card);
-  scroll-margin-top: 90px;
-}
-.sp-sec > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 13px 16px;
-  cursor: pointer;
-  list-style: none;
-  border-radius: 12px;
-}
+.sp-sec { border-bottom: 1px solid var(--border); scroll-margin-top: 80px; }
+.sp-sec > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 6px; cursor: pointer; list-style: none; }
 .sp-sec > summary::-webkit-details-marker { display: none; }
 .sp-sec > summary:hover { background: var(--bg-hover); }
-.sp-sec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.sp-sec[open] > summary { border-bottom: 1px solid var(--rule); border-radius: 12px 12px 0 0; }
+.sp-sec > summary:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .sp-sec-text { display: grid; gap: 2px; min-width: 0; }
-.sp .sp-sec-title { margin: 0; padding: 0; border: 0; font-size: 16px; font-weight: 600; line-height: 1.45; scroll-margin-top: 90px; }
+.sp .sp-sec-title { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 600; line-height: 1.45; scroll-margin-top: 80px; }
 .sp .sp-sec-title::before { display: none; }
-.sp-sec-meta { font-size: 13px; color: var(--text-faint); line-height: 1.5; }
-/* ลูกศรในวงกลม — บอกชัดว่ากดเปิดได้ (ผู้ใช้เคยบอกว่า <details> เดิม "ไม่มี UI บอกว่าพับได้") */
-.sp-chev {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  color: var(--text-dim);
-  transition: transform 0.18s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.sp-sec > summary:hover .sp-chev { color: var(--accent); border-color: var(--accent); }
+.sp-sec-meta { font-size: 13.5px; color: var(--text-faint); line-height: 1.5; }
+/* ลูกศรบอกว่ากดเปิดได้ (ผู้ใช้เคยบอกว่า <details> เดิม "ไม่มี UI บอกว่าพับได้") — ไม่มีวงกลม หมุนลงเมื่อเปิด */
+.sp-chev { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--text-dim); transition: transform 0.18s ease; }
+.sp-sec > summary:hover .sp-chev { color: var(--text); }
 .sp-sec[open] > summary .sp-chev { transform: rotate(90deg); }
-.sp-sec-body { padding: 16px 16px 8px; min-width: 0; }
+.sp-sec-body { padding: 8px 6px 28px; min-width: 0; }
 .sp-sec-body > .card:last-child { margin-bottom: 8px; }
 .sp-sec-body .rail { margin: 16px 0 8px; }
-/* หัวข้อย่อยของ research note (ทำธุรกิจอะไร / งบ 5 ปี / ...) ในหัวข้อพับ — เล็กกว่า h2 หลักของหน้า */
-.sp-sec-body h2 { font-size: 18px; margin: 34px 0 12px; padding-top: 16px; }
+.sp-sec-body h2 { font-size: 18px; margin: 34px 0 12px; padding-top: 16px; border-top: 1px solid var(--border); }
 .sp-sec-body > h2:first-child { margin-top: 4px; padding-top: 0; border-top: 0; }
-.sp-sec-body > h2:first-child::before { display: none; }
 .sp-h4 { margin: 14px 0 0; font-size: 14px; }
 .sp-plan-full { margin: 0 0 10px; font-size: 14px; color: var(--text-dim); }
 .sp .md { overflow-wrap: anywhere; }
@@ -181,20 +133,23 @@
 @media (max-width: 640px) {
   .sp { --eyebrow-size: 13px; }
   .sp .crumbs { margin-bottom: 10px; }
-  .sp-hero { padding: 14px 14px 12px; gap: 10px; border-radius: 12px; }
-  .sp .sp-ticker { font-size: 28px; }
+  .sp-hero { gap: 14px; padding-bottom: 22px; }
+  .sp .sp-ticker { font-size: 44px; }
   .sp-name { font-size: 13px; }
-  .sp-price { font-size: 23px; }
+  .sp-price { font-size: 26px; }
+  .sp-name span { display: block; margin: 0; padding: 0; border: 0; }
+  .sp-key { padding: 8px 10px 8px 0; }
+  .sp-key + .sp-key { padding-left: 10px; }
+  .sp-key:nth-child(3n+1) { padding-left: 0; border-left: 0; }
   .sp-keys { grid-template-columns: repeat(3, 1fr); }
-  .sp-key { padding: 7px 9px; }
   .sp-key dd { font-size: 14px; }
   .sp .pz-text { flex-direction: column; gap: 1px; }
   .sp-quote .wc-action { font-size: 15px; line-height: 1.75; }
 
   .sp-secs { margin-top: 22px; }
-  .sp-sec > summary { padding: 12px 12px 12px 14px; }
+  .sp-sec > summary { padding: 14px 2px; }
   .sp .sp-sec-title { font-size: 15.5px; }
-  .sp-sec-body { padding: 12px 10px 4px; }
+  .sp-sec-body { padding: 6px 0 20px; }
   .sp-sec-body .card { padding: 16px 14px; }
   .sp-sec-body .raw-item { padding: 0; }
   .sp-sec-body .raw-item summary { padding: 14px 36px 14px 14px; }

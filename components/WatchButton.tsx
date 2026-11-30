@@ -2,10 +2,12 @@
 
 import { useOptimistic, useTransition } from "react";
 import { toggleWatch } from "@/app/watchlist/actions";
+import Icon from "@/components/Icon";
 
 /**
- * ปุ่ม ☆ ติดตาม — เปลี่ยนสถานะบนจอทันที (useOptimistic) แล้วค่อยบันทึกเบื้องหลัง
+ * ปุ่มดาวติดตาม — เปลี่ยนสถานะบนจอทันที (useOptimistic) แล้วค่อยบันทึกเบื้องหลัง
  * ถ้าบันทึกไม่สำเร็จ React คืนสถานะเดิมให้เอง (ค่า watching จาก server ไม่เปลี่ยน)
+ * ดาวเป็น SVG (components/Icon.tsx) — ตัวอักษร ☆/★ แต่ละเครื่องวาดไม่เท่ากันและบางฟอนต์เป็นอิโมจิสี
  */
 export default function WatchButton({
   ticker,
@@ -14,7 +16,7 @@ export default function WatchButton({
 }: {
   ticker: string;
   watching: boolean;
-  /** แสดงแค่ดาว ไม่มีข้อความ — ใช้ในการ์ดหน้า /watchlist */
+  /** แสดงแค่ดาว ไม่มีข้อความ — ใช้ในการ์ดหน้า /watchlist และหน้าแรก */
   compact?: boolean;
 }) {
   const [shown, setShown] = useOptimistic(watching);
@@ -39,8 +41,8 @@ export default function WatchButton({
         });
       }}
     >
-      <span className="watch-star" aria-hidden="true">
-        {shown ? "★" : "☆"}
+      <span className="watch-star">
+        <Icon name="star" size={16} fill={shown ? "currentColor" : "none"} strokeWidth={1.9} />
       </span>
       {!compact && <span>{shown ? "ติดตามแล้ว" : "ติดตาม"}</span>}
     </button>

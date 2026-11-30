@@ -142,7 +142,7 @@ export default async function WatchlistPage() {
         <div className="empty-state">
           ยังไม่ได้ติดตามหุ้นตัวไหน — เปิดหน้าหุ้นที่สนใจแล้วกด <b>☆ ติดตาม</b> ข้างชื่อหุ้น
           <br />
-          <Link href="/">ดูหุ้นทั้งหมด →</Link>
+          <Link href="/stocks">ดูหุ้นทั้งหมด →</Link>
         </div>
       ) : (
         <>
