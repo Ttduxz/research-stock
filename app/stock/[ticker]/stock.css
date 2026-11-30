@@ -403,6 +403,12 @@ a.sd-plan:hover { text-decoration: underline; color: var(--c-text); }
   .sd-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* จอ ≤420px: ปุ่มติดตามลงแถวของตัวเอง — ตอนติดตามแล้ว ("ติดตามแล้ว" กว้างกว่า) ปุ่มข้างชื่อบีบชื่อบริษัท/ป้ายกลุ่มเหลือ <200px */
+@media (max-width: 420px) {
+  .sd-id { grid-column: 1 / -1; }
+  .sd-watch { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+}
+
 /* ---------- มือถือ ≤640px: ขั้นต่ำ 13px ---------- */
 @media (max-width: 640px) {
   .sd { --eyebrow-size: 13px; }
