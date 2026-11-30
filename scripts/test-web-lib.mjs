@@ -63,16 +63,17 @@ export const TEST_MEMBER_EMAIL = "nav-test@example.invalid";
 
 /**
  * cookie session ของ Auth.js สำหรับ browser context ของเทส — null ถ้าไม่มี AUTH_SECRET (เทสจะข้ามสถานะ login)
+ * email: ค่าเริ่มต้นบัญชีทดสอบ .invalid · test-utility-pages ส่งอีเมลจาก ADMIN_EMAILS (อ่านจาก env ไม่พิมพ์) เพื่อตรวจ /admin
  * http://localhost ใช้ชื่อ cookie "authjs.session-token" (ไม่มี __Secure-) และ salt = ชื่อ cookie
  */
-export async function memberCookie(base) {
+export async function memberCookie(base, email = TEST_MEMBER_EMAIL) {
   const secret = envValue("AUTH_SECRET");
   if (!secret) return null;
   const u = new URL(base);
   const secure = u.protocol === "https:";
   const name = `${secure ? "__Secure-" : ""}authjs.session-token`;
   const value = await encode({
-    token: { email: TEST_MEMBER_EMAIL, name: "Nav Test", sub: "nav-test" },
+    token: { email, name: "Nav Test", sub: email === TEST_MEMBER_EMAIL ? "nav-test" : "admin-test" },
     secret,
     salt: name,
     maxAge: 15 * 60,

@@ -1,0 +1,51 @@
+/* /watchlist — ชั้นปรับการ์ดเดิม (globals.css .wc-*) ให้เข้าชุด token ใหม่ · scope ด้วย .wl ไม่กระทบหน้าอื่น
+   โครงการ์ดคงเดิม (ผู้ใช้เลือกแบบการ์ด): ticker + ดาว → ราคา → ไม้ของแผน → ป้ายอะไรใหม่ → สถานะแผน */
+
+.wl .wl-filter { margin: 0 0 var(--sp-2); }
+.wl .wl-sec { margin-top: var(--sp-5); }
+.wl .wl-sec-head { margin-bottom: var(--sp-3); }
+.hp .wl-sec .wl-sec-title { display: inline-flex; align-items: baseline; gap: var(--sp-2); font-size: 18px; font-weight: 700; color: var(--c-forest); }
+.wl-sec-n { font-size: var(--fs-small); font-weight: 600; color: var(--c-muted); }
+.wl .wl-sec-note { font-size: var(--fs-small); color: var(--c-muted); }
+.wl .wl-none { padding: var(--sp-4); border: 1px dashed var(--border-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-text-2); }
+.wl .wl-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-3); }
+
+/* การ์ด */
+.wl .wc { border-radius: var(--r-md); border-color: var(--c-border); background: var(--c-surface); }
+.wl .wc:hover { transform: none; box-shadow: 0 4px 14px rgba(23, 43, 36, 0.06); border-color: var(--border-strong); }
+.wl .wc-sum { padding: var(--sp-4) var(--sp-4) var(--sp-3); gap: var(--sp-3); }
+.wl .wc-sum:focus-visible { outline: 2px solid var(--c-green); border-radius: var(--r-md); }
+.wl .wc-ticker { font-size: 20px; color: var(--c-forest); }
+/* ชื่อบริษัทขึ้นบรรทัดใหม่ได้ ไม่ตัดด้วย … (เทส responsive นับข้อความถูกตัด) */
+.wl .wc-name { font-size: var(--fs-small); line-height: 1.45; color: var(--c-muted); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.wl .wc-price { font-size: 17px; color: var(--c-text); }
+.wl .wc-move { font-size: var(--fs-meta); }
+.wl .wc-asof { font-size: var(--fs-meta); color: var(--c-muted); }
+.wl .wc-tag { font-size: var(--fs-meta); border-radius: var(--r-sm); }
+.wl .wc-tag.new { color: var(--c-green); border-color: rgba(52, 120, 90, 0.35); background: var(--c-confirmed-wash); }
+.wl .wc-tag.warn { color: var(--c-weakened-ink); border-color: rgba(193, 139, 55, 0.4); background: var(--c-weakened-wash); }
+.wl .wc-tag.bad { color: var(--c-invalidated-ink); border-color: rgba(200, 91, 85, 0.4); background: var(--c-invalidated-wash); }
+.wl .wc-foot { border-top-color: var(--c-soft); }
+.wl .wc-status { font-size: var(--fs-small); }
+.wl .wc-more { font-size: var(--fs-meta); color: var(--c-muted); }
+.wl .wc:hover .wc-more { color: var(--c-green); }
+.wl .pz { border-radius: var(--r-sm); font-size: var(--fs-meta); }
+
+/* หน้าต่างรายละเอียด */
+.wl .wc-dialog { border-radius: var(--r-lg); border-color: var(--c-border); background: var(--c-surface); box-shadow: 0 24px 60px rgba(23, 43, 36, 0.22); }
+.wl .wc-dlg-head { background: var(--c-surface); border-bottom-color: var(--c-soft); }
+.wl .wc-close { background: var(--c-surface); border-color: var(--border-strong); }
+.wl .wc-close:hover { border-color: var(--c-green); color: var(--c-green); }
+.wl .wc-quote { background: var(--c-bg); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.wl .wc-k { font-size: var(--fs-small); color: var(--c-muted); }
+.wl .wc-link, .wl .wc-insights a, .wl .wc-note a { color: var(--c-green); }
+
+@media (max-width: 640px) {
+  /* การ์ดละแถวบนมือถือ: ชื่อบริษัทยาวไม่ถูกบีบเป็นคอลัมน์แคบ */
+  .wl .wl-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+  .wl .wc-sum { padding: var(--sp-3) var(--sp-3) var(--sp-2); gap: var(--sp-2); }
+  .wl .wc-ticker { font-size: 18px; }
+  .wl .wc-price { font-size: 15px; }
+  .wl .wc-name, .wl .wc-status, .wl .pz, .wl .wc-asof, .wl .wc-tag, .wl .wc-move { font-size: 13px; }
+  .wl .wc-dialog { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+}

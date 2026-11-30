@@ -51,6 +51,12 @@ const PAGES = {
   "/research/ai-financing-web": { name: "research", sections: ["header.gn", ".rs-hero", ".rs-stats", ".rs-toc", "#deal", "#opinion", "#sources"] },
   // หน้า login: คนที่ login แล้วถูก middleware พากลับหน้าแรก → ตรวจเฉพาะ guest
   "/login": { name: "login", guestOnly: true, logoOnly: true, sections: ["header.gn", ".lg-hero", ".lg-cta", ".lg-access", "#record", "#how"] },
+  // หน้าเครื่องมือ/บัญชี (brief ไม่ระบุ — ใช้หัวแถบ ut-hero ชุดเดียวกัน · app/utility.css) · guest = preview ไม่มีข้อมูลผูกอีเมล (หน้าว่าง)
+  "/watchlist": { name: "watchlist", sections: ["header.gn", ".ut-hero", ".ut-sec"] },
+  "/best-price": { name: "best-price", sections: ["header.gn", ".ut-hero", "#bp-top", "#bp-rest", "#bp-method"] },
+  "/request": { name: "request", sections: ["header.gn", ".ut-hero", "#rq-form", "#rq-mine"] },
+  "/connect": { name: "connect", sections: ["header.gn", ".ut-hero", "#cn-steps", "#cn-mine", "#cn-more"] },
+  "/donate": { name: "donate", sections: ["header.gn", ".ut-hero", "#dn-qr", "#dn-how"] },
   "/methodology": { name: "methodology", sections: ["header.gn", ".mt-hero", ".mt-toc", "#steps", "#read", "#rate", "#mt-example", "#limits"] },
 };
 // หน้าหุ้น (/stock/NVDA, /stock/AAPL?run=3 …) — brief PAGE 3 · ชื่อภาพ stock-<ticker>-<กว้าง>.png

@@ -1,0 +1,57 @@
+/* ============================================================
+   หน้าเครื่องมือ/บัญชี (watchlist · best-price · request · connect · donate · admin)
+   brief ไม่ได้ระบุหน้าเหล่านี้ → ใช้ภาษาภาพเดียวกับ /methodology /insights: หัวแถบขาวเต็มจอ + ข้อเท็จจริงเส้นทอง
+   token จาก app/tokens.css + คลาสร่วม hp- จาก app/home.css · คลาสร่วมของกลุ่มนี้ขึ้นต้น ut-
+   ============================================================ */
+
+.ut { min-width: 0; }
+.ut :is(h1, h2, h3, p, li, dd) { word-break: auto-phrase; overflow-wrap: break-word; }
+
+/* ---------- หัวหน้า: แถบขาวเต็มจอ ---------- */
+.ut-hero {
+  display: grid; gap: var(--sp-3);
+  margin-top: calc(-1 * var(--sp-6));
+  padding: var(--sp-7) 0 var(--sp-6);
+  background: var(--c-surface);
+  box-shadow: 0 0 0 100vmax var(--c-surface), 0 1px 0 100vmax var(--c-border);
+  clip-path: inset(0 -100vmax -1px);
+}
+.ut-hero > .hp-eyebrow { margin: 0; }
+.hp .ut-title { margin: 0; font-size: var(--fs-page); font-weight: 700; line-height: 1.3; color: var(--c-forest); text-wrap: balance; }
+.ut-lede { margin: 0; max-width: 64ch; font-size: 17px; line-height: 1.7; color: var(--c-text); }
+.ut-facts { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-6); margin: var(--sp-2) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-soft); }
+.ut-facts > div { min-width: 0; padding-left: var(--sp-3); border-left: 2px solid var(--c-gold); }
+.ut-facts dt { font-size: var(--fs-meta); color: var(--c-muted); }
+.ut-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--c-text); }
+.ut-facts dd small { font-size: var(--fs-small); font-weight: 400; color: var(--c-text-2); }
+
+/* ---------- ส่วนเนื้อหา ---------- */
+.ut-sec { padding: var(--sp-6) 0 0; min-width: 0; }
+.ut-sec > .hp-head { margin-bottom: var(--sp-4); }
+.hp .ut-sec .hp-h2 { font-size: 20px; }
+.ut-box { padding: var(--sp-5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); min-width: 0; }
+.ut-empty {
+  display: grid; justify-items: start; gap: var(--sp-3);
+  padding: var(--sp-6); border: 1px dashed var(--border-strong); border-radius: var(--r-md); background: var(--c-surface);
+}
+.ut-empty p { margin: 0; max-width: 60ch; font-size: 15px; line-height: 1.7; color: var(--c-text-2); }
+.ut-empty b { color: var(--c-text); }
+.ut-fine { margin: var(--sp-6) 0 0; max-width: 80ch; font-size: var(--fs-small); line-height: 1.7; color: var(--c-muted); }
+.ut-fine a { color: var(--c-green); }
+
+/* ขั้นตอนมีเลข (วงกลมเขียว) — ใช้ใน donate / connect / watchlist ตอนว่าง */
+.ut-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+.ut-steps > li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--sp-3); align-items: start; min-width: 0; }
+.ut-step-n {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--c-forest); color: #fff; font-size: 14px; font-weight: 700;
+}
+.ut-step-body { min-width: 0; padding-top: 4px; font-size: 15px; line-height: 1.65; color: var(--c-text); }
+.hp .ut-step-t { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--c-text); }
+.ut-step-d { margin: 4px 0 0; font-size: 14px; line-height: 1.65; color: var(--c-text-2); }
+
+@media (max-width: 760px) {
+  .ut-hero { margin-top: calc(-1 * var(--sp-5)); padding: var(--sp-6) 0 var(--sp-5); }
+  .ut-lede { font-size: 16px; }
+  .ut-box, .ut-empty { padding: var(--sp-4); }
+}

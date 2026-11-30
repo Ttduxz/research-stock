@@ -17,6 +17,9 @@ import WatchlistSeen from "@/components/WatchlistSeen";
 import { parseTranches, zoneInfo } from "@/components/PlanZone";
 import WatchFilter from "@/components/WatchFilter";
 import { Card, PLAN_ORDER, PLAN_SHORT, changeTags, type WatchRow } from "./views";
+import "../home.css";
+import "../utility.css";
+import "./watchlist.css";
 
 export const dynamic = "force-dynamic";
 
@@ -131,55 +134,117 @@ export default async function WatchlistPage() {
   );
   const sinceText = brief ? (brief.firstVisit ? "ใน 7 วันที่ผ่านมา" : `ตั้งแต่ ${fmtSince(brief.since)}`) : null;
 
+  const liveN = rows.filter((r) => r.priceLabel?.live).length;
+
   return (
-    <>
-      <h1>หุ้นที่ฉันติดตาม</h1>
-      <p className="subtitle">เห็นเฉพาะคุณ · เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
+    <article className="hp ut wl">
+      <header className="ut-hero">
+        <p className="hp-eyebrow">รายการติดตาม</p>
+        <h1 className="ut-title">หุ้นที่ฉันติดตาม</h1>
+        <p className="ut-lede">อะไรใหม่ตั้งแต่ครั้งก่อน และราคาตอนนี้อยู่ตรงไหนของแผนสะสมแบ่งไม้ในรายงาน · เห็นเฉพาะคุณ</p>
+        {rows.length > 0 && (
+          <dl className="ut-facts">
+            <div>
+              <dt>ติดตาม</dt>
+              <dd>{rows.length} ตัว</dd>
+            </div>
+            <div>
+              <dt>มีเรื่องใหม่{sinceText ? ` ${sinceText}` : ""}</dt>
+              <dd>
+                {fresh.length}/{rows.length} ตัว
+              </dd>
+            </div>
+            <div>
+              <dt>ราคาสด</dt>
+              <dd>
+                {liveN}/{rows.length} ตัว {liveN < rows.length && <small>ที่เหลือใช้ราคา ณ วันทบทวน/รายงาน</small>}
+              </dd>
+            </div>
+          </dl>
+        )}
+      </header>
 
       {!watchlistAvailable ? (
-        <div className="empty-state">ระบบติดตามหุ้นยังใช้ไม่ได้ในโหมดข้อมูลปัจจุบัน</div>
-      ) : rows.length === 0 ? (
-        <div className="empty-state">
-          ยังไม่ได้ติดตามหุ้นตัวไหน — เปิดหน้าหุ้นที่สนใจแล้วกด <b>☆ ติดตาม</b> ข้างชื่อหุ้น
-          <br />
-          <Link href="/stocks">ดูหุ้นทั้งหมด →</Link>
+        <div className="ut-sec">
+          <div className="ut-empty">
+            <p>ระบบติดตามหุ้นยังใช้ไม่ได้ในโหมดข้อมูลปัจจุบัน</p>
+          </div>
         </div>
+      ) : rows.length === 0 ? (
+        <section className="ut-sec" aria-labelledby="wl-start">
+          <div className="ut-empty">
+            <h2 id="wl-start" className="hp-h2">
+              ยังไม่ได้ติดตามหุ้นตัวไหน
+            </h2>
+            <ol className="ut-steps">
+              <li>
+                <span className="ut-step-n" aria-hidden="true">
+                  1
+                </span>
+                <p className="ut-step-body">เปิดหน้าหุ้นที่สนใจจาก “สำรวจหุ้น” หรือช่องค้นหาบนหัวเว็บ</p>
+              </li>
+              <li>
+                <span className="ut-step-n" aria-hidden="true">
+                  2
+                </span>
+                <p className="ut-step-body">
+                  กดปุ่ม <b>ติดตาม</b> (รูปดาว) ข้างชื่อหุ้น
+                </p>
+              </li>
+              <li>
+                <span className="ut-step-n" aria-hidden="true">
+                  3
+                </span>
+                <p className="ut-step-body">กลับมาหน้านี้เพื่อดูว่ามีรอบทบทวน/รายงานใหม่ไหม และราคาเทียบแผน</p>
+              </li>
+            </ol>
+            <Link href="/stocks" className="ui-btn ui-btn-primary">
+              ไปสำรวจหุ้น
+            </Link>
+          </div>
+        </section>
       ) : (
         <>
           <WatchlistSeen />
-          <WatchFilter counts={counts}>
-            <section className="wl-sec">
-              <div className="wl-sec-head">
-                <h2 className="wl-sec-title">มีเรื่องใหม่</h2>
-                {sinceText && <span className="wl-sec-note">{sinceText}</span>}
-              </div>
-              {fresh.length > 0 ? (
-                <div className="wl-grid">
-                  {fresh.map((r) => (
-                    <Card key={r.stock.ticker} row={r} />
-                  ))}
-                </div>
-              ) : (
-                <p className="wl-none">ไม่มีอะไรใหม่ — สัปดาห์ส่วนใหญ่เป็นแบบนี้</p>
-              )}
-            </section>
-            {rest.length > 0 && (
-              <section className="wl-sec">
+          <div className="ut-sec">
+            <WatchFilter counts={counts}>
+              <section className="wl-sec" aria-labelledby="wl-new">
                 <div className="wl-sec-head">
-                  <h2 className="wl-sec-title">ที่เหลือ</h2>
-                  <span className="wl-sec-note">ไม่มีอะไรใหม่ · กดการ์ดเพื่ออ่านรอบทบทวนล่าสุด</span>
+                  <h2 id="wl-new" className="wl-sec-title">
+                    มีเรื่องใหม่ <span className="wl-sec-n">{fresh.length}</span>
+                  </h2>
+                  {sinceText && <span className="wl-sec-note">{sinceText}</span>}
                 </div>
-                <div className="wl-grid">
-                  {rest.map((r) => (
-                    <Card key={r.stock.ticker} row={r} />
-                  ))}
-                </div>
+                {fresh.length > 0 ? (
+                  <div className="wl-grid">
+                    {fresh.map((r) => (
+                      <Card key={r.stock.ticker} row={r} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="wl-none">ไม่มีอะไรใหม่ — สัปดาห์ส่วนใหญ่เป็นแบบนี้</p>
+                )}
               </section>
-            )}
-          </WatchFilter>
+              {rest.length > 0 && (
+                <section className="wl-sec" aria-labelledby="wl-rest">
+                  <div className="wl-sec-head">
+                    <h2 id="wl-rest" className="wl-sec-title">
+                      ที่เหลือ <span className="wl-sec-n">{rest.length}</span>
+                    </h2>
+                    <span className="wl-sec-note">ไม่มีอะไรใหม่ · กดการ์ดเพื่ออ่านรอบทบทวนล่าสุด</span>
+                  </div>
+                  <div className="wl-grid">
+                    {rest.map((r) => (
+                      <Card key={r.stock.ticker} row={r} />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </WatchFilter>
+          </div>
 
-          <p className="wl-foot">
-            &quot;ไม้&quot; = ช่วงราคาในแผนสะสมแบ่งไม้ของรายงาน · สถานะแผนมาจากรอบทบทวนล่าสุด
+          <p className="ut-fine">
+            &quot;ไม้&quot; = ช่วงราคาในแผนสะสมแบ่งไม้ของรายงาน (กรอบเพื่อการศึกษา ไม่ใช่คำสั่งซื้อขาย) · สถานะแผนมาจากรอบทบทวนล่าสุด
             {brief && brief.otherNewInsights > 0 && (
               <>
                 {" "}
@@ -189,6 +254,6 @@ export default async function WatchlistPage() {
           </p>
         </>
       )}
-    </>
+    </article>
   );
 }
