@@ -5,15 +5,11 @@
    ตัวอักษรไม่ต่ำกว่า 12px บนจอคอม / 13px ที่ ≤640px · ห้ามล้นแนวนอนที่ 375px
    ============================================================ */
 
-.cn2 { max-width: 760px; }
-.cn2-head { margin-bottom: 22px; }
-.cn2 .cn2-head h1 { margin-bottom: 6px; }
-.cn2-lead { margin: 0; font-size: 15.5px; line-height: 1.7; color: var(--text); max-width: 56ch; }
-.cn2-scope { margin: 6px 0 0; font-size: 13px; color: var(--text-faint); }
-.cn2-none { padding: 28px 18px; border: 1px dashed var(--border); border-radius: 12px; text-align: center; color: var(--text-dim); }
+/* หัวแถบ/หัวข้อส่วนใช้ ut- (app/utility.css) — เนื้อหาแต่ละส่วนกว้างไม่เกิน 900px ให้อ่านง่าย */
+.cn2 .cn2-steps, .cn2 .ut-empty, .cn2-conns, .cn2-more { max-width: 900px; }
 
 /* ---- 3 ขั้น: เลขในวงกลมบนเส้นแนวตั้ง ---- */
-.cn2-steps { list-style: none; margin: 0; padding: 18px 18px 6px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; }
+.cn2-steps { list-style: none; margin: 0; padding: var(--sp-5) var(--sp-5) var(--sp-2); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); }
 .cn2-steps > li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding-bottom: 18px; }
 .cn2-steps > li:not(:last-child)::after { content: ""; position: absolute; left: 13.5px; top: 30px; bottom: 4px; width: 1px; background: var(--border); }
 .cn2-step-n {
@@ -22,15 +18,15 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 1px solid rgba(95, 157, 240, 0.5);
-  background: var(--accent-wash);
-  color: var(--accent);
+  border: 0;
+  background: var(--c-forest);
+  color: #fff;
   font-family: var(--font-data);
   font-size: 13px;
   font-weight: 700;
 }
 .cn2-step-body { min-width: 0; padding-top: 3px; }
-.cn2 .cn2-step-title { margin: 0; padding: 0; border: 0; font-size: 15.5px; font-weight: 600; line-height: 1.5; }
+.hp .cn2-step-title { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; line-height: 1.5; color: var(--c-text); }
 .cn2 .cn2-step-title::before { display: none; }
 .cn2-step-d { margin: 4px 0 0; font-size: 14px; line-height: 1.65; color: var(--text-dim); }
 .cn2 .copy-field { margin: 10px 0 0; max-width: none; }
@@ -63,22 +59,16 @@
 .cn2-apps p code { font-family: var(--font-data); font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
 
 /* ---- การเชื่อมต่อของคุณ ---- */
-.cn2-sec { margin-top: 34px; }
-.cn2-sec-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
-.cn2 .cn2-h2 { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 600; }
-.cn2 .cn2-h2::before { display: none; }
-.cn2-sec-n { font-family: var(--font-data); font-size: 13px; color: var(--text-faint); }
-.cn2-empty { margin: 0; padding: 14px 16px; border: 1px dashed var(--border); border-radius: 10px; font-size: 14px; color: var(--text-dim); }
-.cn2-conns { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.cn2-conns { list-style: none; margin: 0; padding: 0; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); overflow: hidden; }
 .cn2-conns li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px 14px;
-  padding: 11px 4px 11px 12px;
-  border-bottom: 1px solid var(--rule);
-  border-left: 2px solid var(--green);
+  padding: var(--sp-3) var(--sp-4);
+  border-left: 3px solid var(--c-confirmed);
 }
+.cn2-conns li + li { border-top: 1px solid var(--c-soft); }
 .cn2-conn-id { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
 .cn2-conn-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .cn2-conn-kind { font-family: var(--font-data); font-size: 12px; color: var(--text-faint); }
@@ -89,8 +79,10 @@
 .cn2-revoke:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---- รายละเอียดเพิ่มเติม (พับไว้) ---- */
-.cn2-more { margin-top: 34px; border-top: 1px solid var(--border); }
-.cn2-more > details { border-bottom: 1px solid var(--border); }
+.cn2-more { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); padding: 0 var(--sp-5); }
+.cn2-more > details:last-child { border-bottom: 0; }
+.cn2-fact-p { margin: 0; }
+.cn2-more > details { border-bottom: 1px solid var(--c-soft); }
 .cn2-more > details > summary {
   display: flex;
   align-items: baseline;
@@ -115,7 +107,7 @@
 .cn2-tools li:first-child { border-top: 0; padding-top: 0; }
 .cn2-tool-desc { font-size: 14px; line-height: 1.6; color: var(--text); }
 .cn2-tool-desc em { font-style: normal; font-size: 12px; color: var(--yellow); border: 1px solid rgba(219, 164, 60, 0.45); border-radius: 999px; padding: 0 8px; margin-left: 8px; white-space: nowrap; }
-.cn2-tools code { font-family: var(--font-data); font-size: 12.5px; color: var(--accent); overflow-wrap: anywhere; }
+.cn2-tools code { font-size: var(--fs-meta); color: var(--c-green); overflow-wrap: anywhere; }
 
 .cn2-facts { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.75; color: var(--text-dim); }
 
@@ -133,19 +125,18 @@
   padding: 8px 12px;
 }
 .cn2-keyrow input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
-.cn2-keyrow button { flex: none; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); cursor: pointer; }
-.cn2-keyrow button:hover { background: var(--accent); color: var(--bg); }
+.cn2-keyrow button { flex: none; min-height: 40px; font: inherit; font-size: 14px; font-weight: 600; padding: 0 16px; border-radius: var(--r-sm); border: 1px solid var(--c-forest); background: var(--c-forest); color: #fff; cursor: pointer; }
+.cn2-keyrow button:hover { background: #22392f; }
 .cn2-keyrow button:disabled { opacity: 0.6; cursor: wait; }
 .cn2-msg { margin: 10px 0 0; font-size: 13.5px; line-height: 1.6; }
 .cn2-msg.ok { color: var(--green); }
 .cn2-msg.err { color: var(--red); }
 
-.cn2-note { margin: 22px 0 0; font-size: 13px; line-height: 1.7; color: var(--text-faint); }
 
 @media (max-width: 640px) {
-  .cn2-lead { font-size: 15px; }
-  .cn2-scope, .cn2-sec-n, .cn2-sum-n, .cn2-conn-kind, .cn2-conn-time, .cn2-tools code, .cn2-tool-desc em, .cn2-note { font-size: 13px; }
+  .cn2-sum-n, .cn2-conn-kind, .cn2-conn-time, .cn2-tools code, .cn2-tool-desc em { font-size: 13px; }
   .cn2-steps { padding: 16px 14px 4px; }
+  .cn2-more { padding: 0 var(--sp-4); }
   .cn2-steps > li { grid-template-columns: 26px minmax(0, 1fr); gap: 12px; }
   .cn2-step-n { width: 26px; height: 26px; }
   .cn2-steps > li:not(:last-child)::after { left: 12.5px; top: 28px; }

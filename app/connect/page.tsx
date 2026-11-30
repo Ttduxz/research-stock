@@ -4,7 +4,11 @@ import { auth } from "@/auth";
 import { listConnections, mcpAvailable, MAX_KEYS_PER_USER, RATE_LIMIT_PER_MIN } from "@/lib/mcp/store";
 import { revokeConnection } from "@/app/connect/actions";
 import CopyField from "@/components/CopyField";
+import SectionHeader from "@/components/home/SectionHeader";
 import ConnectKeyForm from "@/components/ConnectKeyForm";
+import GlossaryText from "@/components/GlossaryText";
+import "../home.css";
+import "../utility.css";
 import "./connect.css";
 
 export const dynamic = "force-dynamic";
@@ -50,31 +54,56 @@ export default async function ConnectPage() {
   const keyCount = connections.filter((c) => c.kind === "key").length;
 
   return (
-    <div className="cn2">
-      <header className="cn2-head">
-        <h1>เชื่อมต่อ AI</h1>
-        <p className="cn2-lead">
-          ให้ AI ที่คุณใช้อยู่ (Claude, ChatGPT ฯลฯ) อ่านรายงานในเว็บนี้ แล้วตอบคำถามเรื่องหุ้นให้คุณได้โดยตรง
-        </p>
-        <p className="cn2-scope">AI เห็นเฉพาะสิ่งที่เว็บนี้แสดงอยู่แล้ว + รายการติดตามของคุณเอง · ถอนสิทธิ์ได้ทุกเมื่อ</p>
+    <article className="hp ut cn2">
+      <header className="ut-hero">
+        <p className="hp-eyebrow">เชื่อมต่อ AI</p>
+        <h1 className="ut-title">ให้ AI ของคุณอ่านรายงานในเว็บนี้</h1>
+        <GlossaryText
+          className="ut-lede"
+          text="ต่อ Claude, ChatGPT หรือแอปที่รองรับ MCP เข้ากับเว็บนี้ แล้วถามเรื่องหุ้นได้โดยตรง — AI เห็นเฉพาะสิ่งที่เว็บแสดงอยู่แล้ว + รายการติดตามของคุณเอง ถอนสิทธิ์ได้ทุกเมื่อ"
+        />
+        {mcpAvailable && (
+          <dl className="ut-facts">
+            <div>
+              <dt>การเชื่อมต่อของคุณ</dt>
+              <dd>{connections.length} รายการ</dd>
+            </div>
+            <div>
+              <dt>API key ส่วนตัว</dt>
+              <dd>
+                {keyCount}/{MAX_KEYS_PER_USER} อัน
+              </dd>
+            </div>
+            <div>
+              <dt>จำกัดการเรียก</dt>
+              <dd>{RATE_LIMIT_PER_MIN} คำขอ/นาที</dd>
+            </div>
+          </dl>
+        )}
       </header>
 
       {!mcpAvailable ? (
-        <div className="cn2-none">การเชื่อมต่อ AI ยังใช้ไม่ได้ในตอนนี้</div>
+        <div className="ut-sec">
+          <div className="ut-empty">
+            <p>การเชื่อมต่อ AI ยังใช้ไม่ได้ในตอนนี้</p>
+          </div>
+        </div>
       ) : (
         <>
+          <section className="ut-sec" id="cn-steps" aria-labelledby="cn-steps-t">
+          <SectionHeader id="cn-steps-t" eyebrow="3 ขั้น" title="เชื่อมต่ออย่างไร" />
           <ol className="cn2-steps">
             <li>
               <span className="cn2-step-n">1</span>
               <div className="cn2-step-body">
-                <h2 className="cn2-step-title">คัดลอกที่อยู่นี้</h2>
+                <h3 className="cn2-step-title">คัดลอกที่อยู่นี้</h3>
                 <CopyField value={url} label="MCP server URL" />
               </div>
             </li>
             <li>
               <span className="cn2-step-n">2</span>
               <div className="cn2-step-body">
-                <h2 className="cn2-step-title">วางในแอป AI ที่คุณใช้</h2>
+                <h3 className="cn2-step-title">วางในแอป AI ที่คุณใช้</h3>
                 <p className="cn2-step-d">เลือกแอปของคุณเพื่อดูว่ากดตรงไหน</p>
                 <div className="cn2-apps">
                   <details open>
@@ -114,21 +143,21 @@ export default async function ConnectPage() {
             <li>
               <span className="cn2-step-n">3</span>
               <div className="cn2-step-body">
-                <h2 className="cn2-step-title">Login แล้วกด “อนุญาต”</h2>
+                <h3 className="cn2-step-title">Login แล้วกด “อนุญาต”</h3>
                 <p className="cn2-step-d">
                   ใช้บัญชี Google เดียวกับเว็บนี้ เสร็จแล้วลองถาม AI เช่น “หุ้นที่ฉันติดตามมีอะไรต้องทำไหม”
                 </p>
               </div>
             </li>
           </ol>
+          </section>
 
-          <section className="cn2-sec">
-            <div className="cn2-sec-head">
-              <h2 className="cn2-h2">การเชื่อมต่อของคุณ</h2>
-              <span className="cn2-sec-n">{connections.length}</span>
-            </div>
+          <section className="ut-sec cn2-sec" id="cn-mine" aria-labelledby="cn-mine-t">
+            <SectionHeader id="cn-mine-t" eyebrow="ของคุณ" title="การเชื่อมต่อของคุณ" desc="เห็นเฉพาะคุณ · ถอนสิทธิ์แล้ว AI ตัวนั้นอ่านข้อมูลไม่ได้อีก" />
             {connections.length === 0 ? (
-              <p className="cn2-empty">ยังไม่มี AI ที่เชื่อมต่อ</p>
+              <div className="ut-empty">
+                <p>ยังไม่มี AI ที่เชื่อมต่อ</p>
+              </div>
             ) : (
               <ul className="cn2-conns">
                 {connections.map((c) => (
@@ -152,7 +181,9 @@ export default async function ConnectPage() {
             )}
           </section>
 
-          <section className="cn2-more" aria-label="รายละเอียดเพิ่มเติม">
+          <section className="ut-sec" id="cn-more" aria-labelledby="cn-more-t">
+            <SectionHeader id="cn-more-t" eyebrow="รายละเอียด" title="สิ่งที่ AI ทำได้ · API key · ความปลอดภัย" />
+            <div className="cn2-more">
             <details>
               <summary>
                 AI ทำอะไรได้บ้าง <span className="cn2-sum-n">{TOOLS.length} รายการ</span>
@@ -188,21 +219,24 @@ export default async function ConnectPage() {
               <summary>ความปลอดภัยและข้อจำกัด</summary>
               <ul className="cn2-facts">
                 <li>
-                  เชื่อมผ่านมาตรฐาน MCP (Model Context Protocol) — login ด้วย OAuth บัญชี Google เดียวกับเว็บนี้ หรือ API key
-                  ส่วนตัว
+                  <GlossaryText
+                    className="cn2-fact-p"
+                    text="เชื่อมผ่านมาตรฐาน MCP (Model Context Protocol) — login ด้วย OAuth บัญชี Google เดียวกับเว็บนี้ หรือ API key ส่วนตัว"
+                  />
                 </li>
                 <li>AI อ่านได้เฉพาะรายงานที่เว็บแสดงอยู่แล้ว + รายการติดตามและคำขอของคุณเอง</li>
                 <li>จำกัด {RATE_LIMIT_PER_MIN} คำขอ/นาทีต่อการเชื่อมต่อ</li>
                 <li>ถอนสิทธิ์ได้ทุกเมื่อในหัวข้อ “การเชื่อมต่อของคุณ” ด้านบน</li>
               </ul>
             </details>
+            </div>
           </section>
 
-          <p className="cn2-note">
+          <p className="ut-fine">
             เนื้อหาเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน — AI ได้รับคำสั่งให้บอกวันที่ของรายงานและแนบลิงก์กลับมาที่เว็บนี้ทุกครั้ง
           </p>
         </>
       )}
-    </div>
+    </article>
   );
 }

@@ -40,6 +40,10 @@ export const GLOSSARY: GlossaryEntry[] = [
   { term: "valuation", pattern: W("valuations?", "i"), meaning: "การประเมินว่าราคาหุ้นแพงหรือถูกเมื่อเทียบกับกำไร ยอดขาย หรือสินทรัพย์" },
   // ศัพท์ในหน้าวิธีวิจัย (/methodology)
   { term: "momentum", pattern: W("momentum", "i"), meaning: "แรงส่งในช่วงล่าสุด เช่น ทิศทางของราคาหรือผลประกอบการว่ากำลังเร่งขึ้นหรือชะลอลง" },
+  // ศัพท์ในหน้าเชื่อมต่อ AI (/connect)
+  { term: "MCP", pattern: W("MCP"), meaning: "Model Context Protocol มาตรฐานเปิดที่ให้แอป AI ต่อเข้ากับแหล่งข้อมูลหรือเครื่องมือภายนอกได้" },
+  { term: "OAuth", pattern: W("OAuth"), meaning: "มาตรฐานการให้สิทธิ์: login กับเว็บต้นทางแล้วกดอนุญาต แอปอื่นจึงเข้าถึงข้อมูลได้โดยไม่ต้องรู้รหัสผ่าน" },
+  { term: "API key", pattern: W("API keys?"), meaning: "รหัสลับส่วนตัวที่โปรแกรมใช้ยืนยันตัวแทนการ login ใครได้ไปก็ใช้สิทธิ์เดียวกับบัญชีของคุณ" },
 ];
 
 export interface GlossaryHit {

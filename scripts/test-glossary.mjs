@@ -173,6 +173,9 @@ try {
     page.on("pageerror", (e) => errors.push(redact(`[${where} pageerror] ${String(e).slice(0, 200)}`)));
     const r = await page.goto(BASE + withTok(PATH), { waitUntil: "networkidle", timeout: 180000 });
     if (!r || r.status() >= 400) throw new Error(`${PATH} ตอบ ${r && r.status()}`);
+    // ศัพท์ในส่วนที่พับไว้ (<details> เช่น /connect "ความปลอดภัยและข้อจำกัด") — กางทุกส่วนก่อน ให้ทดสอบได้ทุกคำบนหน้า
+    await page.evaluate(() => document.querySelectorAll("details:not([open])").forEach((d) => (d.open = true)));
+    await page.waitForTimeout(100);
     const terms = await page.evaluate(listTerms);
     if (terms.length === 0) {
       fail(where, `ไม่มีศัพท์ที่กดได้บน ${PATH} เลย`);
