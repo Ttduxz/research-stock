@@ -74,7 +74,12 @@ export default function FinChart({
                 width={barW}
                 height={bottom - revY(v)}
                 rx="2"
-              />
+              >
+                {/* tooltip ของเบราว์เซอร์ (brief 3.6) — ค่าเดียวกับป้ายบนแท่ง */}
+                <title>{`${years[i]} · รายได้ ${fmt(v)}${chart.unit ? ` ${chart.unit}` : ""}${
+                  margin_pct?.[i] != null ? ` · ${chart.margin_label ?? "Margin"} ${margin_pct[i]}%` : ""
+                }`}</title>
+              </rect>
             ))}
           </g>
           <g fontSize="12" fontWeight="600" fill="var(--text)" textAnchor="middle">

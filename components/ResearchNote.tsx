@@ -67,19 +67,7 @@ function KvPanel({ title, kv }: { title: string; kv: { k: string; v: string }[] 
   );
 }
 
-/** รายการ section ของ research note ที่จะแสดงจริง (ใช้สร้าง index บนหน้า) */
-export function noteSections(d: RunDetails): { id: string; label: string }[] {
-  const s: { id: string; label: string }[] = [];
-  if (d.business_md || d.segments) s.push({ id: "business", label: "ทำธุรกิจอะไร" });
-  if (d.pl_history) s.push({ id: "pl", label: "งบการเงิน 5 ปี" });
-  if (d.balance_history || d.cashflow_kv) s.push({ id: "balance", label: "งบดุล/กระแสเงินสด" });
-  if (d.latest_quarter_md || d.guidance || d.valuation_md)
-    s.push({ id: "current", label: "สถานะปัจจุบัน" });
-  if (d.drivers || d.risks) s.push({ id: "drivers", label: "ตัวหนุน/ความเสี่ยง" });
-  return s;
-}
-
-/** แถบตัวเลขสำคัญของรายงาน (ราคาตอนทำรายงาน, มูลค่าตลาด ฯลฯ) — หน้าหุ้นวางไว้ในหัวข้อสรุป แยกจากเนื้อหาส่วนอื่น */
+/** แถบตัวเลขสำคัญของรายงาน (ราคาตอนทำรายงาน, มูลค่าตลาด ฯลฯ) — ตัวเลข ณ วันที่ทำรายงาน ไม่ใช่ราคาสด */
 export function NoteRail({ details }: { details: RunDetails }) {
   const d = details;
   if (!d.stats || d.stats.length === 0) return null;
@@ -103,151 +91,126 @@ export function NoteRail({ details }: { details: RunDetails }) {
   );
 }
 
-/** เรนเดอร์ equity research note จากข้อมูลเชิงโครงสร้างของ research team */
-export default function ResearchNote({ details, showRail = true }: { details: RunDetails; showRail?: boolean }) {
+export const hasBusiness = (d: RunDetails) => !!(d.business_md || (d.segments && d.segments.length > 0) || d.end_markets_md);
+export const hasFinancials = (d: RunDetails) =>
+  !!(d.pl_history || d.balance_history || d.cashflow_kv || d.latest_quarter_md || d.guidance || d.valuation_md);
+
+/**
+ * ส่วน "บริษัทนี้ทำอะไร" ของ research note (หน้าหุ้น brief 3.2) — คำอธิบายธุรกิจ + กลุ่มธุรกิจ + ตลาดปลายทาง
+ * company_line อยู่บนหน้า (ใช้ GlossaryText) จึงไม่ซ้ำที่นี่
+ */
+export function BusinessNote({ details }: { details: RunDetails }) {
   const d = details;
   return (
     <>
-      {showRail && <NoteRail details={d} />}
-
-      {(d.business_md || d.segments) && (
+      {d.business_md && (
+        <div className="prose-block" id="business">
+          <Markdown text={d.business_md} />
+        </div>
+      )}
+      {d.segments && d.segments.length > 0 && (
         <>
-          <h2 id="business">🏭 ทำธุรกิจอะไร</h2>
-          {d.company_line && <p className="subtitle">{d.company_line}</p>}
-          {d.business_md && (
-            <div className="prose-block">
-              <Markdown text={d.business_md} />
-            </div>
-          )}
-          {d.segments && d.segments.length > 0 && (
-            <div className="segs">
-              {d.segments.map((s, i) => (
-                <article key={i} className="seg">
-                  <h3 className="seg-name">{s.name}</h3>
-                  <span className="seg-rev">{s.revenue}</span>
-                  <span className="seg-meta">
-                    {s.share && <span>{s.share} ของรายได้</span>}
-                    {s.yoy && (
-                      <span className={s.yoy.startsWith("+") ? "up" : s.yoy.startsWith("−") || s.yoy.startsWith("-") ? "dn" : ""}>
-                        {s.yoy} YoY
-                      </span>
-                    )}
-                  </span>
-                  {s.desc && <p className="seg-desc">{s.desc}</p>}
-                  {s.margin_pct != null && (
-                    <div className="meter">
-                      <div className="meter-top">
-                        <span>{s.margin_label ?? "Margin"}</span>
-                        <b>{s.margin_pct}%</b>
-                      </div>
-                      <div className="track">
-                        <div className="fill" style={{ width: `${Math.min(100, s.margin_pct * 2.5)}%` }} />
-                      </div>
-                    </div>
+          <h3 className="sd-h3">รายได้มาจากธุรกิจไหน</h3>
+          <div className="segs">
+            {d.segments.map((s, i) => (
+              <article key={i} className="seg">
+                <h4 className="seg-name">{s.name}</h4>
+                <span className="seg-rev">{s.revenue}</span>
+                <span className="seg-meta">
+                  {s.share && <span>{s.share} ของรายได้</span>}
+                  {s.yoy && (
+                    <span className={s.yoy.startsWith("+") ? "up" : s.yoy.startsWith("−") || s.yoy.startsWith("-") ? "dn" : ""}>
+                      {s.yoy} YoY
+                    </span>
                   )}
-                </article>
-              ))}
-            </div>
-          )}
-          {d.end_markets_md && (
-            <div className="note">
-              <Markdown text={d.end_markets_md} />
-            </div>
-          )}
+                </span>
+                {s.desc && <p className="seg-desc">{s.desc}</p>}
+                {s.margin_pct != null && (
+                  <div className="meter">
+                    <div className="meter-top">
+                      <span>{s.margin_label ?? "Margin"}</span>
+                      <b>{s.margin_pct}%</b>
+                    </div>
+                    <div className="track">
+                      <div className="fill" style={{ width: `${Math.min(100, Math.max(0, s.margin_pct) * 2.5)}%` }} />
+                    </div>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
         </>
       )}
+      {d.end_markets_md && (
+        <details className="sd-more">
+          <summary>ลูกค้าและตลาดปลายทาง</summary>
+          <div className="sd-more-body">
+            <Markdown text={d.end_markets_md} />
+          </div>
+        </details>
+      )}
+    </>
+  );
+}
 
+/** งบการเงิน (brief 3.6) — กราฟ/ตาราง 5 ปี + งบดุล/กระแสเงินสด + สถานะไตรมาสล่าสุด/คาดการณ์/มูลค่า · id เดิม #pl #balance #current คงไว้ */
+export function FinancialNote({ details }: { details: RunDetails }) {
+  const d = details;
+  return (
+    <>
       {d.pl_history && (
-        <>
-          <h2 id="pl">💰 งบการเงินย้อนหลัง {d.pl_history.years.length} ปี</h2>
+        <section className="sd-sub" aria-labelledby="pl">
+          <h3 id="pl" className="sd-h3">
+            งบกำไรขาดทุนย้อนหลัง {d.pl_history.years.length} ปี
+          </h3>
           {d.pl_note_md && (
             <div className="prose-block">
               <Markdown text={d.pl_note_md} />
             </div>
           )}
-          {d.pl_history.chart && (
-            <FinChart years={d.pl_history.years} chart={d.pl_history.chart} />
-          )}
-          <FinTableView
-            caption="งบกำไรขาดทุน · ตัวเลขตามที่บริษัทรายงาน"
-            head={d.pl_history.years}
-            rows={d.pl_history.rows}
-          />
-        </>
+          {d.pl_history.chart && <FinChart years={d.pl_history.years} chart={d.pl_history.chart} />}
+          <FinTableView caption="งบกำไรขาดทุน · ตัวเลขตามที่บริษัทรายงาน" head={d.pl_history.years} rows={d.pl_history.rows} />
+        </section>
       )}
 
       {(d.balance_history || d.cashflow_kv) && (
-        <>
-          <h2 id="balance">🏦 งบดุลและกระแสเงินสด</h2>
+        <section className="sd-sub" aria-labelledby="balance">
+          <h3 id="balance" className="sd-h3">
+            งบดุลและกระแสเงินสด
+          </h3>
           {d.balance_note_md && (
             <div className="prose-block">
               <Markdown text={d.balance_note_md} />
             </div>
           )}
           {d.balance_history && (
-            <FinTableView
-              caption="งบดุล ณ สิ้นปี"
-              head={d.balance_history.years}
-              rows={d.balance_history.rows}
-            />
+            <FinTableView caption="งบดุล ณ สิ้นปี" head={d.balance_history.years} rows={d.balance_history.rows} />
           )}
           {d.cashflow_kv && (
             <div className="two">
               <KvPanel title="กระแสเงินสดปีล่าสุด" kv={d.cashflow_kv} />
             </div>
           )}
-        </>
+        </section>
       )}
 
       {(d.latest_quarter_md || d.guidance || d.valuation_md) && (
-        <>
-          <h2 id="current">📈 สถานะปัจจุบันและเป้าหมาย</h2>
+        <section className="sd-sub" aria-labelledby="current">
+          <h3 id="current" className="sd-h3">
+            ไตรมาสล่าสุด คาดการณ์ และมูลค่า
+          </h3>
           {d.latest_quarter_md && (
             <div className="prose-block">
               <Markdown text={d.latest_quarter_md} />
             </div>
           )}
-          {d.guidance && (
-            <FinTableView head={d.guidance.columns} rows={d.guidance.rows} />
-          )}
+          {d.guidance && <FinTableView caption="คาดการณ์ (guidance)" head={d.guidance.columns} rows={d.guidance.rows} />}
           {d.valuation_md && (
             <div className="note">
               <Markdown text={d.valuation_md} />
             </div>
           )}
-        </>
-      )}
-
-      {(d.drivers || d.risks) && (
-        <>
-          <h2 id="drivers">⚖️ ปัจจัยขับเคลื่อนและความเสี่ยง</h2>
-          <div className="two">
-            {d.drivers && (
-              <div className="panel">
-                <h3>ตัวหนุน</h3>
-                <ul className="pill-list">
-                  {d.drivers.map((x, i) => (
-                    <li key={i}>
-                      <Markdown text={x} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {d.risks && (
-              <div className="panel">
-                <h3>ความเสี่ยง</h3>
-                <ul className="pill-list risks">
-                  {d.risks.map((x, i) => (
-                    <li key={i}>
-                      <Markdown text={x} />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </>
+        </section>
       )}
     </>
   );

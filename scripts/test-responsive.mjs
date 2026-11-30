@@ -11,7 +11,7 @@
  *   1) หน้าล้นแนวนอน (องค์ประกอบเลยขอบจอ ที่ไม่ได้อยู่ในกล่องเลื่อน)
  *   2) ข้อความถูกตัด/ล้นกล่อง (scrollWidth > clientWidth) ยกเว้นกล่องที่ตั้งใจเลื่อน (overflow-x: auto|scroll)
  *   3) ตัวอักษรเล็กกว่า 12px (ยกเว้นสัญลักษณ์ตกแต่ง aria-hidden และข้อความสำหรับ screen reader)
- *   4) คอลัมน์ข้อความแคบกว่า 200px (บล็อกข้อความ ≥ 30 ตัวอักษร)
+ *   4) คอลัมน์ข้อความแคบกว่า 200px (บล็อกข้อความ ≥ 30 ตัวอักษร ที่ถูกบีบจนขึ้นหลายบรรทัด — บรรทัดเดียวไม่นับ)
  *   5) หัวเว็บ (≥1248px ต้องตรงแนวซ้าย/ขวากับเนื้อหา main.container): ไม่ล้น · ไม่ชนกัน (ช่องว่างระหว่างกลุ่ม ≥ 8px) · ช่องค้นหาเห็นและกว้าง ≥ 120px · ลิงก์ "สำรวจหุ้น" เห็นเสมอ
  *      · ลิงก์ที่ถูกซ่อนต้องมีปุ่มเมนูที่เปิด/ปิดด้วยคีย์บอร์ดได้ (Enter เปิด, aria-expanded, Esc ปิด + โฟกัสกลับปุ่ม)
  *   6) console error ใหม่ (favicon.ico 404 เดิมแยกรายงาน ไม่นับ)
@@ -46,6 +46,9 @@ const PAGES = {
   "/": { name: "home", sections: ["header.gn", ".hp-hero", "#read", "#record", "#stocks", "#insights", "#updates", "#how"] },
   "/stocks": { name: "stocks", sections: ["header.gn", ".xs-hero", ".xs-tools", ".xs-chips", ".xs-table"] },
 };
+// หน้าหุ้น (/stock/NVDA, /stock/AAPL?run=3 …) — brief PAGE 3 · ชื่อภาพ stock-<ticker>-<กว้าง>.png
+const STOCK = PAGE.match(/^\/stock\/([A-Za-z0-9.\-]+)/);
+if (STOCK) PAGES[PAGE] = { name: `stock-${STOCK[1].toLowerCase()}`, sections: ["header.gn", ".sd-hero", ".sd-toc", "#summary", "#company", "#raw"] };
 const PAGE_CFG = PAGES[PAGE] ?? { name: PAGE.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "page", sections: ["header.gn", "main.container"] };
 
 /** PRNG แบบมี seed (mulberry32) — ค่าสุ่มเดิมทุกครั้งที่ใช้ seed เดิม */
@@ -121,7 +124,11 @@ function auditPage() {
     const fs = parseFloat(cs.fontSize);
     if (fs < 12) out.small.push(`${label(el)} ${fs}px`);
     // 4) คอลัมน์ข้อความแคบ
-    if (cs.display !== "inline" && (el.textContent || "").trim().length >= 30 && b.width < 200) out.narrow.push(`${label(el)} w=${Math.round(b.width)}`);
+    // บรรทัดเดียว (ไม่ถูกบีบจนตัดบรรทัด) ไม่นับ — เช่นป้ายแหล่งข่าวสั้นๆ หรือเซลล์ตัวเลขที่ nowrap (หน้าหุ้น)
+    const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6;
+    const pad = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0);
+    const oneLine = b.height - pad <= lh * 1.5;
+    if (cs.display !== "inline" && !oneLine && (el.textContent || "").trim().length >= 30 && b.width < 200) out.narrow.push(`${label(el)} w=${Math.round(b.width)}`);
   }
   return out;
 }

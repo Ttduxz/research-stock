@@ -4,7 +4,8 @@
  * inbox 2026-11-30-redesign-all-pages ขั้น A ข้อ 2 · อ่านหน้าเว็บอย่างเดียว ไม่แตะ DB
  *
  * ใช้: เปิดเว็บที่ port อื่นที่ไม่ใช่ 3000 แล้ว
- *   node scripts/test-glossary.mjs --base http://localhost:3100 [--terms "SPV,HBM,wafer,DRAM,data center,moratorium"] [--widths 1440,390]
+ *   node scripts/test-glossary.mjs --base http://localhost:3100 [--terms "SPV,HBM,wafer,DRAM,data center,moratorium"] [--widths 1440,390] [--path /stock/NVDA]
+ *   --path = หน้าอื่นที่ใช้ GlossaryText (ค่าเริ่มต้น หน้าแรก) เช่นหน้าหุ้น /stock/<ticker>
  *
  * ทุกคำที่ขอ (ไม่ใส่ --terms = 6 คำในคำสั่งของเจ้าของ) ที่ปรากฏบนหน้าแรก ณ ตอนรัน:
  *   1) เป็นปุ่มจริง (<button>, ไม่ disabled, tabIndex ≥ 0) มี aria-controls/aria-expanded
@@ -30,6 +31,7 @@ const WANT = opt("terms", "SPV,HBM,wafer,DRAM,data center,moratorium")
   .map((s) => s.trim())
   .filter(Boolean);
 const WIDTHS = opt("widths", "1440,390").split(",").map(Number);
+const PATH = opt("path", "/");
 
 const exe = browserPath();
 if (!exe) {
@@ -169,11 +171,11 @@ try {
       if (m.type() === "error" && !/favicon\.ico/.test(m.location()?.url || "")) errors.push(redact(`[${where}] ${m.text().slice(0, 200)}`));
     });
     page.on("pageerror", (e) => errors.push(redact(`[${where} pageerror] ${String(e).slice(0, 200)}`)));
-    const r = await page.goto(BASE + withTok("/"), { waitUntil: "networkidle", timeout: 180000 });
-    if (!r || r.status() >= 400) throw new Error(`หน้าแรกตอบ ${r && r.status()}`);
+    const r = await page.goto(BASE + withTok(PATH), { waitUntil: "networkidle", timeout: 180000 });
+    if (!r || r.status() >= 400) throw new Error(`${PATH} ตอบ ${r && r.status()}`);
     const terms = await page.evaluate(listTerms);
     if (terms.length === 0) {
-      fail(where, "ไม่มีศัพท์ที่กดได้บนหน้าแรกเลย");
+      fail(where, `ไม่มีศัพท์ที่กดได้บน ${PATH} เลย`);
       await ctx.close();
       continue;
     }
@@ -197,7 +199,7 @@ try {
     console.log(
       `${where}: ศัพท์บนหน้า ${terms.length} ปุ่ม (${onPage.join(", ")}) · ทดสอบ ${targets.length} คำ · Tab ถึง ${targets.filter((t) => reached.has(t.i)).length}/${targets.length}`
     );
-    console.log(`${where}: คำที่ขอและพบ ${found.length}/${WANT.length}: ${found.join(", ") || "-"}${missing.length ? ` · ไม่ปรากฏบนหน้าแรกตอนนี้: ${missing.join(", ")}` : ""}`);
+    console.log(`${where}: คำที่ขอและพบ ${found.length}/${WANT.length}: ${found.join(", ") || "-"}${missing.length ? ` · ไม่ปรากฏบน ${PATH} ตอนนี้: ${missing.join(", ")}` : ""}`);
     await ctx.close();
   }
 } catch (e) {

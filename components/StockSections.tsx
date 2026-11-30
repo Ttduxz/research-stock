@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /**
- * กล่องรวมหัวข้อพับได้ของหน้าหุ้น (/stock/[ticker]) — หน้านี้เคยยาว ~39 จอ ทุกหัวข้อจึงพับไว้ก่อน
- * 1) ลิงก์ที่มี #id (เช่น #theories, #pl) ยังใช้ได้: เปิด <details> ที่ห่อ id นั้นทุกชั้นแล้วเลื่อนไปหา
- * 2) ปุ่ม "เปิดทั้งหมด / พับทั้งหมด" — ให้ค้นด้วย Ctrl+F หรืออ่านรวดเดียวได้เหมือนหน้าเดิม
- * ตัวหัวข้อเป็น <details> ธรรมดา (server render) — ไม่มี JS ก็ยังกดเปิดได้
+ * ตัวช่วยฝั่ง browser ของหน้าหุ้น (/stock/[ticker] · docs/design-brief.md PAGE 3)
+ * 1) ลิงก์ที่มี #id (เช่น #theories, #pl, #entry-plan) ยังใช้ได้: เปิด <details> ที่ห่อ id นั้นทุกชั้นแล้วเลื่อนไปหา
+ * 2) เมนูในหน้า (.sd-toc a[href^="#"]) บอกหัวข้อที่กำลังอ่าน (aria-current) — ไม่มี JS ก็ยังกดลิงก์ได้ตามปกติ
+ * เนื้อหาทั้งหมด server render · <details> เปิด/ปิดได้เองโดยไม่ต้องพึ่ง JS
  */
-export default function StockSections({ children }: { children: React.ReactNode }) {
+export default function StockSections({ children, className }: { children: React.ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [allOpen, setAllOpen] = useState(false);
 
   useEffect(() => {
     const openFor = () => {
@@ -30,34 +29,36 @@ export default function StockSections({ children }: { children: React.ReactNode 
     return () => window.removeEventListener("hashchange", openFor);
   }, []);
 
-  // ปุ่มบอกสถานะตามที่เห็นจริง — ผู้ใช้เปิด/พับเองทีละหัวข้อ ปุ่มก็เปลี่ยนตาม
   useEffect(() => {
     const root = ref.current;
-    if (!root) return;
-    const sync = () => {
-      const secs = Array.from(root.querySelectorAll<HTMLDetailsElement>("details.sp-sec"));
-      setAllOpen(secs.length > 0 && secs.every((d) => d.open));
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>(".sd-toc a[href^='#']"));
+    const secs = links
+      .map((a) => document.getElementById(a.getAttribute("href")!.slice(1)))
+      .filter((x): x is HTMLElement => !!x);
+    if (secs.length === 0) return;
+    const visible = new Map<string, boolean>();
+    const mark = () => {
+      const cur = secs.find((s) => visible.get(s.id))?.id ?? null;
+      for (const a of links) {
+        if (a.getAttribute("href") === `#${cur}`) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      }
     };
-    root.addEventListener("toggle", sync, true);
-    return () => root.removeEventListener("toggle", sync, true);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) visible.set(e.target.id, e.isIntersecting);
+        mark();
+      },
+      // ถือว่า "กำลังอ่าน" เมื่อหัวข้อผ่านแถบบนสุดของจอ (ใต้หัวเว็บ + เมนูในหน้า)
+      { rootMargin: "-140px 0px -55% 0px" }
+    );
+    secs.forEach((s) => io.observe(s));
+    return () => io.disconnect();
   }, []);
 
-  const toggleAll = () => {
-    const next = !allOpen;
-    ref.current?.querySelectorAll<HTMLDetailsElement>("details.sp-sec").forEach((d) => {
-      d.open = next;
-    });
-    setAllOpen(next);
-  };
-
   return (
-    <div className="sp-secs" ref={ref}>
-      <div className="sp-secs-head">
-        <h2 className="sp-secs-title">รายงานฉบับเต็ม</h2>
-        <button type="button" className="sp-toggle-all" onClick={toggleAll} aria-pressed={allOpen}>
-          {allOpen ? "พับทั้งหมด" : "เปิดทั้งหมด"}
-        </button>
-      </div>
+    <div className={className} ref={ref}>
       {children}
     </div>
   );

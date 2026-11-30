@@ -1,214 +1,464 @@
 /* ============================================================
-   หน้าหุ้น /stock/[ticker] — "สรุปก่อน รายละเอียดตอนกด"
-   import จาก app/stock/[ticker]/page.tsx เท่านั้น · คลาสใหม่ขึ้นต้น sp- · ทุกกฎครอบด้วย .sp ไม่รั่วไปหน้าอื่น
-   hero ใช้ภาษาภาพเดียวกับการ์ด /watchlist (.wc-*, .pz*, --ps จาก globals.css)
+   หน้าหุ้น /stock/[ticker] — docs/design-brief.md PAGE 3 (inbox 2026-11-30-redesign-all-pages ขั้น C)
+   import จาก app/stock/[ticker]/page.tsx เท่านั้น · คลาสใหม่ขึ้นต้น sd- · กฎของคลาสเดิม (ClaimStatus, PlanZone,
+   ResearchNote, ScenarioLadder, FinChart ใน globals.css) ปรับเฉพาะภายใต้ .sd ไม่รั่วไปหน้าอื่น
+   token: app/tokens.css · ทุก grid ใช้ minmax(0, …) + min-width: 0 กันข้อความไทยยาวดันจอล้น
    ============================================================ */
 
-/* ---------- hero (design v2 "ใบคะแนน"): ไม่มีกล่อง ticker ใหญ่เป็นตัวนำ + ใบคะแนนของหุ้นตัวนี้ ---------- */
-.sp .crumbs { margin-bottom: 18px; font-size: 13.5px; color: var(--text-faint); }
-.sp .crumbs a { color: var(--text-dim); }
+.sd { min-width: 0; }
+.sd h1, .sd h2, .sd h3, .sd h4 { margin: 0; padding: 0; border: 0; letter-spacing: 0; font-family: var(--f-sans); }
+.sd h2::before { display: none; }
+.sd :is(h1, h2, h3, h4, p, li, dd, summary) { word-break: auto-phrase; overflow-wrap: break-word; }
+.sd .md { overflow-wrap: anywhere; }
 
-.sp-hero { display: grid; gap: 18px; padding: 0 0 28px; border-bottom: 1px solid var(--border); }
-
-.sp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.sp-id { display: grid; min-width: 0; }
-.sp .sp-ticker { margin: 0; font-family: var(--font-data); font-size: clamp(44px, 6vw, 68px); font-weight: 700; line-height: 1; letter-spacing: 0; }
-.sp-name { margin: 10px 0 0; font-size: 14px; color: var(--text-dim); line-height: 1.6; }
-.sp-name span { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--border-strong); }
-.sp-head .watch-btn { flex: none; border-radius: var(--radius); }
-
-.sp-pricerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-.sp-price { font-family: var(--font-data); font-size: 30px; font-weight: 600; line-height: 1.2; }
-.sp-cur { font-family: var(--font-thai); font-size: 14px; font-weight: 400; color: var(--text-dim); }
-.sp .sp-pricerow .wc-move { font-family: var(--font-data); font-size: 15px; background: transparent; padding: 0; }
-.sp .wc-asof { font-size: 13px; }
-.sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-.sp-statusrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.sp .sp-statusrow .wc-status { font-size: 15px; }
-.sp .sp-statusrow .wc-dot { width: 10px; height: 10px; }
-
-/* ใบคะแนนของหุ้นตัวนี้ */
-.sp-score { display: grid; gap: 10px; padding: 16px 0 0; border-top: 1px solid var(--rule); }
-.sp-score-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-dim); }
-.sp-score-head a { color: var(--text-dim); }
-.sp-score-n { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: 14px; color: var(--text-dim); }
-.sp-score-n b { font-family: var(--font-data); font-size: 18px; font-weight: 600; margin-left: 4px; }
-.sp-score-n .ok b { color: var(--green); }
-.sp-score-n .warn b { color: var(--yellow); }
-.sp-score-n .bad b { color: var(--red); }
-.sp-score-n .wait b { color: var(--text-dim); }
-
-/* แถบไม้ (components/PlanZone.tsx) */
-.sp .pz { font-size: 13px; }
-.sp .pzb { padding-bottom: 19px; }
-.sp .pzb-track { height: 20px; }
-.sp .pzb-zone { font-size: 12px; }
-.sp .pzb-now { height: 26px; }
-.sp .pzb-now-label { font-size: 12px; }
-
-.sp-quote { border-left: 2px solid var(--text-dim); padding-left: 14px; }
-.sp-quote .wc-k { font-size: 13px; }
-.sp-quote .wc-action { font-size: 15.5px; }
-
-/* ตัวเลขหลัก: แถวเดียวคั่นด้วยเส้น ไม่ใช่กล่องมน */
-.sp-keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.sp-key { display: grid; gap: 2px; padding: 10px 14px 10px 0; min-width: 0; }
-.sp-key + .sp-key { padding-left: 14px; border-left: 1px solid var(--rule); }
-.sp-key dt { font-size: 13px; color: var(--text-faint); }
-.sp-key dd { margin: 0; font-family: var(--font-data); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
-.sp-t-bear dd { color: var(--red); }
-.sp-t-base dd { color: var(--text); }
-.sp-t-bull dd { color: var(--green); }
-
-.sp-foot { margin: 0; font-size: 13px; line-height: 1.65; color: var(--text-faint); }
-
-/* ---------- หัวข้อพับได้ (components/StockSections.tsx): รายการคั่นด้วยเส้น ไม่มีกล่อง ---------- */
-.sp-secs { margin-top: 36px; }
-.sp-secs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--text); }
-.sp .sp-secs-title { margin: 0; padding: 0; border: 0; font-size: 20px; font-weight: 600; }
-.sp .sp-secs-title::before { display: none; }
-.sp-toggle-all {
-  flex: none; min-height: 34px; padding: 0 12px; border-radius: var(--radius);
-  border: 1px solid var(--border-strong); background: transparent; color: var(--text);
-  font: inherit; font-size: 13.5px; cursor: pointer;
+/* ---------- 3.1 หัวบริษัท: แถบขาวเต็มจอแบบเดียวกับ /stocks ---------- */
+.sd-hero {
+  display: grid; gap: var(--sp-5);
+  margin-top: calc(-1 * var(--sp-6));
+  padding: var(--sp-5) 0 var(--sp-6);
+  background: var(--c-surface);
+  box-shadow: 0 0 0 100vmax var(--c-surface), 0 1px 0 100vmax var(--c-border);
+  clip-path: inset(0 -100vmax -1px);
 }
-.sp-toggle-all:hover { background: var(--bg-hover); }
+.sd-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--fs-small); color: var(--c-muted); }
+.sd-crumbs a { color: var(--c-text-2); text-decoration: none; }
+.sd-crumbs a:hover { color: var(--c-green); text-decoration: underline; }
 
-.sp-sec { border-bottom: 1px solid var(--border); scroll-margin-top: 80px; }
-.sp-sec > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 6px; cursor: pointer; list-style: none; }
-.sp-sec > summary::-webkit-details-marker { display: none; }
-.sp-sec > summary:hover { background: var(--bg-hover); }
-.sp-sec > summary:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.sp-sec-text { display: grid; gap: 2px; min-width: 0; }
-.sp .sp-sec-title { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 600; line-height: 1.45; scroll-margin-top: 80px; }
-.sp .sp-sec-title::before { display: none; }
-.sp-sec-meta { font-size: 13.5px; color: var(--text-faint); line-height: 1.5; }
-/* ลูกศรบอกว่ากดเปิดได้ (ผู้ใช้เคยบอกว่า <details> เดิม "ไม่มี UI บอกว่าพับได้") — ไม่มีวงกลม หมุนลงเมื่อเปิด */
-.sp-chev { flex: none; display: grid; place-items: center; width: 28px; height: 28px; color: var(--text-dim); transition: transform 0.18s ease; }
-.sp-sec > summary:hover .sp-chev { color: var(--text); }
-.sp-sec[open] > summary .sp-chev { transform: rotate(90deg); }
-.sp-sec-body { padding: 8px 6px 28px; min-width: 0; }
-.sp-sec-body > .card:last-child { margin-bottom: 8px; }
-.sp-sec-body .rail { margin: 16px 0 8px; }
-.sp-sec-body h2 { font-size: 18px; margin: 34px 0 12px; padding-top: 16px; border-top: 1px solid var(--border); }
-.sp-sec-body > h2:first-child { margin-top: 4px; padding-top: 0; border-top: 0; }
-.sp-h4 { margin: 14px 0 0; font-size: 14px; }
-.sp-plan-full { margin: 0 0 10px; font-size: 14px; color: var(--text-dim); }
-.sp .md { overflow-wrap: anywhere; }
-
-@media (prefers-reduced-motion: reduce) {
-  .sp-chev { transition: none; }
+.sd-idrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: var(--sp-4) var(--sp-6); }
+.sd-id { min-width: 0; }
+.sd-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-3); color: var(--c-forest); }
+.sd-tk { font-size: var(--fs-page); font-weight: 700; line-height: 1.15; }
+.sd-name { font-size: 20px; font-weight: 500; line-height: 1.4; color: var(--c-text-2); min-width: 0; }
+.sd-tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.sd-tags li {
+  padding: 2px 10px; border: 1px solid var(--c-border); border-radius: 999px; background: var(--c-bg);
+  font-size: var(--fs-small); line-height: 1.6; color: var(--c-text-2); min-width: 0;
 }
 
-/* ---------- ขนาดตัวอักษรขั้นต่ำ: จอคอม 12px ----------
-   รายชื่อมาจากการสแกน globals.css หา class ที่หน้านี้ใช้และตั้งไว้ต่ำกว่า 12px */
-.sp { --eyebrow-size: 12px; }
-.sp .stat-k,
-.sp .sc-name,
-.sp .tr-name,
-.sp .meter-top,
-.sp .ladder-k,
-.sp .ladder-sub,
-.sp .rv-eyebrow,
-.sp .cmp-label,
-.sp .cmp-src a,
-.sp .cmp-origin,
-.sp .rv-action-label,
-.sp .rv-hist-lead,
-.sp .tb-lead,
-.sp .tb-k,
-.sp .wc-tag,
-.sp .toc-numbered a::before { font-size: 12px; }
-/* ป้าย "ราคาปัจจุบัน" ของ ScenarioLadder คือราคา ณ วันทำรายงาน (hero แสดงราคาสดแล้ว) — เปลี่ยนคำให้ไม่ชนกัน */
-.sp .ladder-price::after { content: "ราคาตอนทำรายงาน"; font-size: 12px; letter-spacing: 0.02em; text-transform: none; }
-.sp .md code, .sp .md-inline code { font-size: max(12px, 0.85em); }
-/* กราฟงบ (components/FinChart.tsx) เป็น SVG viewBox กว้าง 720 — กว้างขั้นต่ำ 720px (เลื่อนในกล่องเองบนมือถือ)
-   ตัวหนังสือในกราฟจึงไม่ถูกย่อ แล้วยกขนาดตัวเลขแกน/ค่า 11–11.5 ขึ้นเป็น 12 */
-.sp .chart-scroll svg { min-width: 720px; }
-.sp .chart-scroll svg g[font-size="11"],
-.sp .chart-scroll svg g[font-size="11.5"] { font-size: 12px; }
+.sd-quote { text-align: right; min-width: 0; }
+.sd-price { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.15; color: var(--c-text); white-space: nowrap; }
+.sd-ccy { margin-left: 6px; font-size: 14px; font-weight: 500; color: var(--c-muted); }
+.sd-price-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 2px var(--sp-3); margin: 4px 0 0; font-size: var(--fs-small); }
+.sd-move { display: inline-flex; align-items: baseline; gap: 4px; font-weight: 600; white-space: nowrap; }
+.sd-move[data-dir="up"] { color: var(--c-confirmed-ink); }
+.sd-move[data-dir="down"] { color: var(--c-invalidated-ink); }
+.sd-move[data-dir="flat"] { color: var(--c-text-2); }
+.sd-move-k { font-weight: 400; color: var(--c-muted); }
+.sd-asof { color: var(--c-muted); white-space: nowrap; }
+.sd-asof[data-live]::before {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
+  background: var(--c-green); vertical-align: 1px;
+}
+.sd-price-none { margin: 0; font-size: var(--fs-small); color: var(--c-muted); }
+.sd-watch { align-self: center; }
+.sd-watch .watch-btn { border-radius: var(--r-sm); min-height: 40px; }
+
+.sd-facts {
+  display: grid; grid-template-columns: repeat(4, minmax(0, max-content)); gap: var(--sp-3) var(--sp-6);
+  margin: 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-soft);
+}
+.sd-facts > div { min-width: 0; padding-left: var(--sp-3); border-left: 2px solid var(--c-gold); }
+.sd-facts dt { font-size: var(--fs-meta); color: var(--c-muted); }
+.sd-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--c-text); }
+.sd-oldrun { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--c-weakened-wash); font-size: var(--fs-small); color: var(--c-text); }
+
+/* ป้ายมุมมอง (ภาษาเดียวกับ .xs-view / .hp-view) */
+.sd-view {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 1px 10px; border-radius: 999px;
+  border: 1px solid var(--c-border); background: var(--c-bg); color: var(--c-text-2);
+  font-size: var(--fs-small); font-weight: 700; line-height: 1.7; white-space: nowrap;
+}
+.sd-view[data-tone="up"] { color: var(--c-confirmed-ink); background: var(--c-confirmed-wash); border-color: #cfe1d6; }
+.sd-view[data-tone="down"] { color: var(--c-invalidated-ink); background: var(--c-invalidated-wash); border-color: #ecd0cd; }
+.sd-view-th { font-weight: 500; }
+.sd-view.sm { font-size: var(--fs-meta); padding: 0 8px; }
+
+/* สถานะแผน (สีอ่อน ไม่ใช่ปุ่ม) */
+.sd-plan {
+  display: inline-flex; padding: 1px 10px; border-radius: 999px; font-size: var(--fs-small); font-weight: 600; line-height: 1.7;
+  background: var(--c-soft); color: var(--c-text); text-decoration: none; white-space: nowrap;
+}
+a.sd-plan:hover { text-decoration: underline; color: var(--c-text); }
+.sd-plan[data-ps="plan-live"] { background: var(--c-confirmed-wash); color: var(--c-confirmed-ink); }
+.sd-plan[data-ps="watch"] { background: var(--c-weakened-wash); color: var(--c-weakened-ink); }
+.sd-plan[data-ps="plan-broken"] { background: var(--c-invalidated-wash); color: var(--c-invalidated-ink); }
+
+.sd-empty { margin-top: var(--sp-6); padding: var(--sp-6); border: 1px dashed var(--c-border); border-radius: var(--r-md); text-align: center; color: var(--c-text-2); }
+
+/* ---------- เมนูในหน้า (ติดใต้หัวเว็บ) ---------- */
+.sd-body { min-width: 0; }
+.sd-toc {
+  position: sticky; top: var(--nav-h); z-index: 20;
+  margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter);
+  background: rgba(247, 248, 245, 0.96); border-bottom: 1px solid var(--c-border);
+  backdrop-filter: saturate(1.2) blur(6px);
+}
+.sd-toc ul {
+  display: flex; gap: var(--sp-1); margin: 0; padding: var(--sp-2) 0; list-style: none;
+  overflow-x: auto; scrollbar-width: none;
+}
+.sd-toc ul::-webkit-scrollbar { display: none; }
+.sd-toc a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--sp-3); border-radius: var(--r-sm);
+  font-size: 14px; font-weight: 500; color: var(--c-text-2); text-decoration: none; white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.sd-toc a:hover { background: var(--c-soft); color: var(--c-text); }
+.sd-toc a[aria-current="true"] { background: var(--c-forest); color: #fff; }
+
+/* ---------- ส่วน (section) ---------- */
+.sd-sec { padding: var(--sp-7) 0 var(--sp-2); scroll-margin-top: calc(var(--nav-h) + 60px); min-width: 0; }
+.sd-sec + .sd-sec { border-top: 1px solid var(--c-border); }
+.sd [id] { scroll-margin-top: calc(var(--nav-h) + 64px); }
+.sd-head { margin-bottom: var(--sp-5); max-width: var(--w-read); }
+.sd-eyebrow { margin: 0 0 4px; font-size: var(--fs-meta); font-weight: 700; letter-spacing: 0.02em; color: var(--c-green); }
+.sd-h2 { font-size: var(--fs-section); font-weight: 700; line-height: 1.35; color: var(--c-forest); }
+.sd-head-desc { margin: var(--sp-2) 0 0; font-size: 15px; line-height: 1.7; color: var(--c-text-2); }
+.sd-h3 { font-size: var(--fs-card); font-weight: 700; line-height: 1.45; color: var(--c-text); }
+.sd-h4 { margin-top: var(--sp-5) !important; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--c-text); }
+.sd-read { max-width: var(--w-read); min-width: 0; }
+.sd-lead { margin: 0 0 var(--sp-4); font-size: 18px; line-height: 1.7; color: var(--c-text); }
+.sd-none { margin: 0; color: var(--c-text-2); }
+.sd-note { margin: var(--sp-2) 0 0; font-size: 14px; line-height: 1.7; color: var(--c-text-2); max-width: var(--w-read); }
+.sd-meta { font-size: var(--fs-small); color: var(--c-muted); }
+.sd-block { margin-top: var(--sp-6); min-width: 0; }
+.sd-block:first-child { margin-top: 0; }
+.sd-block-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+
+/* ป้ายชนิดของข้อความ — ข้อมูล / การตีความ / สมมติฐาน */
+.sd-kind {
+  display: inline-flex; padding: 0 8px; border-radius: var(--r-sm); font-size: var(--fs-meta); font-weight: 600; line-height: 1.8;
+  border: 1px solid var(--c-border); color: var(--c-text-2); background: var(--c-surface); white-space: nowrap;
+}
+.sd-kind[data-k="hypo"] { border-style: dashed; }
+
+/* รายการประเด็น */
+.sd-points { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-3); }
+.sd-points > li { position: relative; padding-left: 22px; font-size: 15px; line-height: 1.75; color: var(--c-text); min-width: 0; }
+.sd-points > li::before {
+  content: ""; position: absolute; left: 4px; top: 0.72em; width: 7px; height: 7px; border-radius: 50%; background: var(--c-green-2);
+}
+.sd-points[data-tone="up"] > li::before { background: var(--c-confirmed); }
+.sd-points[data-tone="down"] > li::before { background: var(--c-invalidated); }
+.sd-points p, .sd-md-list .md p { margin: 0; }
+.sd-points .gl-def { margin-top: var(--sp-2); }
+
+/* พับ/เปิด (อ่านเพิ่ม) */
+.sd-more { margin-top: var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); min-width: 0; }
+.sd-more > summary {
+  display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: var(--sp-2) var(--sp-4);
+  cursor: pointer; list-style: none; font-size: 15px; font-weight: 600; color: var(--c-forest); border-radius: var(--r-md);
+}
+.sd-more > summary::-webkit-details-marker { display: none; }
+.sd-more > summary::before {
+  content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px 0 2px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
+  transition: transform var(--t-fast) var(--ease);
+}
+.sd-more[open] > summary::before { transform: rotate(45deg); }
+.sd-more > summary:hover { background: var(--c-bg); }
+.sd-more-body { padding: 0 var(--sp-4) var(--sp-4); min-width: 0; }
+.sd-more-body > .md:first-child > :first-child { margin-top: 0; }
+
+/* ---------- ภาพรวมจากรายงาน ---------- */
+.sd-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); }
+.sd-card {
+  display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0;
+  padding: var(--sp-5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md);
+}
+.sd-card-k { font-size: var(--fs-small); font-weight: 700; color: var(--c-text-2); }
+.sd-card-big { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-2); }
+.sd-card-big b { font-size: 34px; font-weight: 700; line-height: 1.1; color: var(--c-forest); }
+.sd-card-big .sd-view { font-size: 18px; padding: 2px 14px; }
+.sd-of { font-size: 20px; font-weight: 600; color: var(--c-muted); }
+.sd-card-unit { font-size: 14px; color: var(--c-text-2); }
+.sd-card-desc { margin: 0; font-size: 14px; line-height: 1.65; color: var(--c-text-2); }
+.sd-caveat { margin: auto 0 0; padding-top: var(--sp-3); border-top: 1px solid var(--c-soft); font-size: var(--fs-meta); line-height: 1.6; color: var(--c-muted); }
+.sd-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; }
+.sd-scores > div { min-width: 0; padding: var(--sp-2) var(--sp-3); background: var(--c-bg); border-radius: var(--r-sm); }
+.sd-scores dt { font-size: var(--fs-meta); color: var(--c-muted); }
+.sd-scores dd { margin: 0; font-size: 17px; font-weight: 700; color: var(--c-text); }
+.sd-scores small { font-size: var(--fs-meta); font-weight: 500; color: var(--c-muted); }
+.sd-targets { display: grid; gap: var(--sp-2); margin: 0; }
+.sd-targets > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--c-soft); }
+.sd-targets dt { font-size: 14px; color: var(--c-text-2); }
+.sd-targets dd { margin: 0; font-size: 16px; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.sd-targets [data-k="bull"] dd { color: var(--c-confirmed-ink); }
+.sd-targets [data-k="bear"] dd { color: var(--c-invalidated-ink); }
+
+/* แถบผลตรวจ */
+.sd-bar-wrap { display: grid; gap: var(--sp-2); min-width: 0; }
+.sd-bar { display: flex; gap: 2px; height: 12px; border-radius: 4px; overflow: hidden; background: var(--c-soft); }
+.sd-bar-seg { flex-basis: 0; min-width: 4px; }
+.sd-bar-seg[data-s="confirmed"] { background: var(--c-confirmed); }
+.sd-bar-seg[data-s="weakened"] { background: var(--c-weakened); }
+.sd-bar-seg[data-s="invalidated"] { background: var(--c-invalidated); }
+.sd-bar-seg[data-s="pending"] {
+  background: repeating-linear-gradient(135deg, #c3cac4 0 3px, #dde2dd 3px 6px);
+}
+.sd-counts { display: flex; flex-wrap: wrap; gap: 2px var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.sd-counts li { display: inline-flex; align-items: baseline; gap: 6px; font-size: var(--fs-small); }
+.sd-counts b { font-size: 15px; font-weight: 700; color: var(--c-text); }
+.sd-counts li[data-zero] b { color: var(--c-muted); font-weight: 500; }
+
+.sd-said { margin: var(--sp-5) 0 0; padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--c-gold); background: var(--c-surface); border-radius: 0 var(--r-sm) var(--r-sm) 0; max-width: var(--w-read); }
+.sd-said-k { margin: 0; font-size: var(--fs-small); color: var(--c-muted); }
+.sd-said-t { margin: 4px 0 0; font-size: 16px; line-height: 1.75; color: var(--c-text); }
+
+/* ---------- 3.2 ธุรกิจ (ResearchNote BusinessNote) ---------- */
+.sd .prose-block { margin: 0 0 var(--sp-4); max-width: var(--w-read); }
+.sd .segs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0 0; }
+.sd .seg {
+  padding: var(--sp-4); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md);
+  border-top: 1px solid var(--c-border); min-width: 0;
+}
+.sd .seg-name { font-size: 15px; font-weight: 700; }
+.sd .seg-meta { display: grid; gap: 2px; }
+.sd .meter-top { display: block; font-size: var(--fs-meta); }
+.sd .meter-top b { margin-left: 6px; }
+
+/* ---------- 3.3/3.4 ---------- */
+.sd-against {
+  display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4);
+  background: var(--c-weakened-wash); border-radius: var(--r-sm); font-size: 14px; line-height: 1.7; color: var(--c-text);
+}
+.sd-against svg { flex: none; margin-top: 3px; color: var(--c-weakened-ink); }
+.sd-against .ui-status { display: inline-flex; white-space: normal; }
+.sd-risk-group { margin-top: var(--sp-3); }
+.sd-risk-group .sd-h4 { margin-top: var(--sp-4) !important; }
+
+/* ---------- 3.5 ติดตามสมมติฐาน ---------- */
+.sd-legend {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3);
+  margin: 0 0 var(--sp-5); padding: var(--sp-4); list-style: none;
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md);
+}
+.sd-legend li { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-small); line-height: 1.6; color: var(--c-text-2); }
+
+.sd-theory { margin-top: var(--sp-4); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); min-width: 0; }
+.sd-theory-head { padding: var(--sp-5) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--c-soft); }
+.sd-theory-n { margin: 0; font-size: var(--fs-meta); font-weight: 700; color: var(--c-green); }
+.sd-theory-title { margin-top: 2px !important; font-size: 19px; font-weight: 700; line-height: 1.45; color: var(--c-forest); }
+.sd-theory-meta { display: flex; flex-wrap: wrap; gap: 2px var(--sp-4); margin: var(--sp-2) 0 0; padding: 0; list-style: none; font-size: var(--fs-small); color: var(--c-muted); }
+.sd-theory-body { display: grid; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5) var(--sp-5); min-width: 0; }
+.sd-theory-body > .sd-h4 { margin-top: var(--sp-3) !important; }
+.sd-theory-body .md p:first-child { margin-top: 0; }
+
+/* ClaimList (components/ClaimStatus.tsx) ในหน้านี้ */
+.sd .pill-list { gap: var(--sp-2); margin: 0; }
+.sd .pill-list li { font-size: 15px; line-height: 1.7; }
+.sd .claim-checked { padding: var(--sp-3) var(--sp-4); background: var(--c-bg); border: 1px solid var(--c-border); border-radius: var(--r-sm); }
+.sd .claim-checked::before { display: none; }
+.sd .cmp-subject p { margin: 2px 0 0; font-weight: 600; }
+.sd .cmp-grid { min-width: 0; }
+.sd .cmp-col { min-width: 0; }
+.sd .cmp-evidence { overflow-wrap: anywhere; }
+
+/* รอบทบทวน */
+.sd-review { margin-top: var(--sp-6); max-width: var(--w-read); }
+.sd-review-card { margin-top: var(--sp-3); padding: var(--sp-4) var(--sp-5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); }
+.sd-review-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+.sd-review-plan, .sd-review-action { margin: var(--sp-3) 0 0; font-size: 15px; line-height: 1.7; }
+.sd-stance {
+  display: inline-flex; padding: 0 10px; border-radius: 999px; font-size: var(--fs-meta); font-weight: 700; line-height: 1.9;
+  background: var(--c-soft); color: var(--c-text); white-space: nowrap;
+}
+.sd-stance[data-st="shifted"] { background: var(--c-weakened-wash); color: var(--c-weakened-ink); }
+.sd-stance[data-st="escalate"] { background: var(--c-invalidated-wash); color: var(--c-invalidated-ink); }
+.sd-escalate { margin: var(--sp-3) 0 0; padding: var(--sp-3); background: var(--c-invalidated-wash); border-radius: var(--r-sm); font-size: 14px; line-height: 1.7; }
+.sd-hist-list { margin: 0; padding: 0 var(--sp-4) var(--sp-4); list-style: none; display: grid; gap: 0; }
+.sd-hist-list li {
+  display: grid; grid-template-columns: 96px auto minmax(0, 1fr); align-items: baseline; gap: var(--sp-3);
+  padding: var(--sp-2) 0; border-top: 1px solid var(--c-soft); font-size: 14px; line-height: 1.6;
+}
+.sd-hist-date { color: var(--c-text-2); white-space: nowrap; }
+.sd-hist-note { color: var(--c-text); min-width: 0; }
+
+/* ---------- แผนสะสม ---------- */
+.sd-notice {
+  display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0 0 var(--sp-4); padding: var(--sp-3) var(--sp-4);
+  max-width: var(--w-read); background: var(--c-soft); border-radius: var(--r-sm); font-size: 14px; line-height: 1.7; color: var(--c-text);
+}
+.sd-notice svg { flex: none; margin-top: 3px; color: var(--c-text-2); }
+.sd-plan-box { display: grid; gap: var(--sp-4); padding: var(--sp-5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); min-width: 0; }
+.sd-plan-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin: 0; font-size: 15px; }
+.sd .pz { font-size: 14px; max-width: var(--w-read); }
+.sd .pzb { padding-bottom: 22px; }
+.sd .pzb-zone, .sd .pzb-now-label { font-size: 12px; }
+.sd-tranches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.sd-tranche { display: grid; align-content: start; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-sm); background: var(--c-bg); min-width: 0; }
+.sd-tr-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--sp-3); }
+.sd-tr-n { font-size: var(--fs-small); font-weight: 700; color: var(--c-text-2); }
+.sd-tr-range { font-size: 17px; font-weight: 700; color: var(--c-text); overflow-wrap: anywhere; }
+.sd-tr-alloc { font-size: var(--fs-small); color: var(--c-muted); }
+.sd-tr-why, .sd-tr-if { margin: 0; font-size: 14px; line-height: 1.7; color: var(--c-text-2); }
+.sd-tr-if b { color: var(--c-text); }
+.sd-invalid { padding-top: var(--sp-3); border-top: 1px solid var(--c-soft); max-width: var(--w-read); }
+.sd-invalid .sd-h4 { margin-top: 0 !important; }
+
+/* ---------- 3.6 งบการเงิน (ResearchNote FinancialNote) ---------- */
+.sd-sub { margin-top: var(--sp-6); min-width: 0; }
+.sd-sub > .sd-h3 { margin-bottom: var(--sp-3); }
+.sd .rail {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); margin: var(--sp-3) 0 0;
+  border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-border);
+}
+.sd .stat { background: var(--c-surface); padding: var(--sp-3) var(--sp-4); min-width: 0; }
+.sd .stat-k { min-height: 0; }
+/* ตาราง markdown ในรายงาน: คอลัมน์แรกเป็นชื่อรายการ — กว้างพออ่าน (ตารางเลื่อนแนวนอนในตัวเองอยู่แล้ว) */
+.sd .md table :is(td, th) { white-space: nowrap; }
+.sd .md table :is(td, th):first-child { min-width: 200px; white-space: normal; }
+.sd .fin-tbl tbody th:first-child, .sd .fin-tbl thead th:first-child { min-width: 200px; white-space: normal; }
+.sd .chart-card { margin: var(--sp-3) 0; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); }
+.sd .chart-scroll svg { min-width: 720px; }
+.sd .chart-scroll svg g[font-size="11"],
+.sd .chart-scroll svg g[font-size="11.5"] { font-size: 12px; }
+.sd .tbl-scroll { border-radius: var(--r-md); }
+/* กระแสเงินสด (KvPanel): ชื่อรายการ | ค่า — จอแคบซ้อนเป็นสองบรรทัดเอง (auto-fit) ข้อความยาวไม่ถูกบีบ */
+.sd .two { grid-template-columns: minmax(0, 1fr); max-width: var(--w-read); }
+.sd .kv div { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 2px var(--sp-4); }
+.sd .kv .v { text-align: left; overflow-wrap: anywhere; min-width: 0; }
+.sd .fin-tbl caption { font-size: var(--fs-meta); }
+.sd .fin-tbl thead th { font-size: var(--fs-meta); }
+
+/* ---------- 3.7 ที่เกี่ยวข้อง ---------- */
+.sd-related { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-6); }
+.sd-related > .sd-block { margin-top: 0; }
+.sd-ins, .sd-peers { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); }
+.sd-ins-a {
+  display: grid; gap: 4px; padding: var(--sp-3) var(--sp-4); background: var(--c-surface); border: 1px solid var(--c-border);
+  border-radius: var(--r-md); color: var(--c-text); text-decoration: none; min-width: 0;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.sd-ins-a:hover { border-color: var(--c-green-2); color: var(--c-text); }
+.sd-ins-title { font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--c-forest); }
+.sd-ins-dek { font-size: 14px; line-height: 1.6; color: var(--c-text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sd-ins-meta { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); font-size: var(--fs-meta); color: var(--c-muted); }
+.sd-peers { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.sd-peer {
+  display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px;
+  height: 100%; box-sizing: border-box; padding: var(--sp-3); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-sm);
+  color: var(--c-text); text-decoration: none; min-width: 0;
+}
+.sd-peer:hover { border-color: var(--c-green-2); color: var(--c-text); }
+.sd-peer-tk { font-size: 15px; font-weight: 700; color: var(--c-forest); }
+.sd-peer-name { font-size: var(--fs-small); line-height: 1.5; color: var(--c-text-2); min-width: 0; }
+.sd-peer { align-content: start; }
+.sd-peer .sd-view { justify-self: start; margin-top: 4px; }
+
+/* ---------- 3.8 แหล่งข้อมูล ---------- */
+.sd-src { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); max-width: 960px; }
+.sd-src-item { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); min-width: 0; }
+.sd-src-item > summary { display: grid; gap: 4px; padding: var(--sp-3) var(--sp-4); cursor: pointer; list-style: none; border-radius: var(--r-md); }
+.sd-src-item > summary::-webkit-details-marker { display: none; }
+.sd-src-item > summary:hover { background: var(--c-bg); }
+.sd-src-title { font-size: 15px; font-weight: 600; line-height: 1.55; color: var(--c-text); }
+.sd-src-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--sp-3); font-size: var(--fs-small); color: var(--c-muted); min-width: 0; }
+.sd-src-meta > span { min-width: 0; overflow-wrap: anywhere; }
+.sd-src-meta > .sd-src-from { flex-basis: 100%; color: var(--c-text-2); }
+.sd-src-cat { display: inline-flex; align-items: center; gap: 4px; color: var(--c-text-2); font-weight: 600; }
+.sd-src-cat svg { width: 14px; height: 14px; }
+.sd-src-body { padding: 0 var(--sp-4) var(--sp-4); min-width: 0; }
+.sd-src-link { margin: 0 0 var(--sp-2); font-size: 14px; font-weight: 600; }
+.sd-runs { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.sd-runs li > * {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--c-border);
+  border-radius: var(--r-sm); background: var(--c-surface); font-size: 14px; text-decoration: none; white-space: nowrap;
+}
+.sd-runs span[aria-current] { background: var(--c-forest); border-color: var(--c-forest); color: #fff; }
+
+.sd-disclaimer {
+  margin: var(--sp-7) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-border);
+  font-size: var(--fs-small); line-height: 1.7; color: var(--c-text-2); max-width: var(--w-read);
+}
+
+/* ---------- ขนาดตัวอักษรขั้นต่ำ 12px สำหรับคลาสเดิมที่ globals.css ตั้งไว้ต่ำกว่า ---------- */
+.sd { --eyebrow-size: 12px; }
+.sd .stat-k,
+.sd .sc-name,
+.sd .meter-top,
+.sd .ladder-k,
+.sd .ladder-sub,
+.sd .cmp-label,
+.sd .cmp-src a,
+.sd .cmp-origin,
+.sd .wc-tag { font-size: 12px; }
+/* ป้าย "ราคาปัจจุบัน" ของ ScenarioLadder คือราคา ณ วันทำรายงาน (หัวหน้าแสดงราคาสดแล้ว) — เปลี่ยนคำให้ไม่ชนกัน */
+.sd .ladder-price::after { content: "ราคาตอนทำรายงาน"; font-size: 12px; letter-spacing: 0.02em; text-transform: none; }
+.sd .md code, .sd .md-inline code { font-size: max(12px, 0.85em); }
+
+/* ---------- จอกลาง ---------- */
+@media (max-width: 1100px) {
+  .sd-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sd-cards > :first-child { grid-column: 1 / -1; }
+  .sd-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sd-related { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 860px) {
+  .sd-idrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .sd-quote { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .sd-price-meta { justify-content: flex-start; }
+  .sd-watch { grid-column: 2; grid-row: 1; align-self: start; }
+  .sd-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* ---------- มือถือ ≤640px: ขั้นต่ำ 13px ---------- */
 @media (max-width: 640px) {
-  .sp { --eyebrow-size: 13px; }
-  .sp .crumbs { margin-bottom: 10px; }
-  .sp-hero { gap: 14px; padding-bottom: 22px; }
-  .sp .sp-ticker { font-size: 44px; }
-  .sp-name { font-size: 13px; }
-  .sp-price { font-size: 26px; }
-  .sp-name span { display: block; margin: 0; padding: 0; border: 0; }
-  .sp-key { padding: 8px 10px 8px 0; }
-  .sp-key + .sp-key { padding-left: 10px; }
-  .sp-key:nth-child(3n+1) { padding-left: 0; border-left: 0; }
-  .sp-keys { grid-template-columns: repeat(3, 1fr); }
-  .sp-key dd { font-size: 14px; }
-  .sp .pz-text { flex-direction: column; gap: 1px; }
-  .sp-quote .wc-action { font-size: 15px; line-height: 1.75; }
+  .sd { --eyebrow-size: 13px; }
+  .sd-hero { gap: var(--sp-4); padding-bottom: var(--sp-5); }
+  .sd-name { font-size: 17px; }
+  .sd-price { font-size: 28px; }
+  .sd-cards { grid-template-columns: minmax(0, 1fr); }
+  .sd-card { padding: var(--sp-4); }
+  .sd-legend { grid-template-columns: minmax(0, 1fr); padding: var(--sp-3) var(--sp-4); }
+  .sd-sec { padding-top: var(--sp-6); }
+  .sd-theory-head { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
+  .sd-theory-body { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+  .sd-theory-title { font-size: 17px; }
+  .sd .claim-checked { padding: var(--sp-3); }
+  .sd-plan-box { padding: var(--sp-4); }
+  .sd-review-card { padding: var(--sp-4); }
+  .sd-hist-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .sd-hist-list li .sd-stance { justify-self: start; }
+  .sd-more > summary { padding: var(--sp-2) var(--sp-3); }
+  .sd-more-body { padding: 0 var(--sp-3) var(--sp-3); }
 
-  .sp-secs { margin-top: 22px; }
-  .sp-sec > summary { padding: 14px 2px; }
-  .sp .sp-sec-title { font-size: 15.5px; }
-  .sp-sec-body { padding: 6px 0 20px; }
-  .sp-sec-body .card { padding: 16px 14px; }
-  .sp-sec-body .raw-item { padding: 0; }
-  .sp-sec-body .raw-item summary { padding: 14px 36px 14px 14px; }
-  .sp-sec-body .raw-item summary::after { right: 16px; top: 22px; }
-  .sp-sec-body h2 { font-size: 17.5px; margin: 28px 0 10px; }
-
-  .sp .stat-k,
-  .sp .sc-name,
-  .sp .tr-name,
-  .sp .meter-top,
-  .sp .ladder-k,
-  .sp .ladder-sub,
-  .sp .rv-eyebrow,
-  .sp .cmp-label,
-  .sp .cmp-src a,
-  .sp .cmp-origin,
-  .sp .rv-action-label,
-  .sp .rv-hist-lead,
-  .sp .tb-lead,
-  .sp .tb-k,
-  .sp .wc-tag,
-  .sp .wc-asof,
-  .sp .wc-k,
-  .sp .wc-name,
-  .sp .wc-more,
-  .sp .wc-move,
-  .sp .wc-status,
-  .sp .pz,
-  .sp .pzb-zone,
-  .sp .pzb-now-label,
-  .sp .badge,
-  .sp .card .src,
-  .sp .scenario .sc-prob,
-  .sp .theory-meta,
-  .sp .tr-alloc,
-  .sp .stat-n,
-  .sp .seg-meta,
-  .sp .fin-tbl caption,
-  .sp .fin-tbl thead th,
-  .sp .legend,
-  .sp .rv-move,
-  .sp .ck-tally,
-  .sp .ck-legend,
-  .sp .cmp-none,
-  .sp .rv-action-when,
-  .sp .rv-action-detail > summary,
-  .sp .rvh-date,
-  .sp .price-when,
-  .sp .price-note,
-  .sp .sp-foot,
-  .sp .sp-key dt,
-  .sp .sp-quote .wc-k,
-  .sp .toc-numbered a::before,
-  .sp .ladder-price::after { font-size: 13px; }
-  .sp .md code, .sp .md-inline code { font-size: max(13px, 0.85em); }
-  .sp .pzb { padding-bottom: 20px; }
-  .sp .pzb-track { height: 22px; }
-  .sp .pzb-now { height: 28px; }
-  .sp .chart-scroll svg g[font-size="11"],
-  .sp .chart-scroll svg g[font-size="11.5"],
-  .sp .chart-scroll svg g[font-size="12"] { font-size: 13px; }
+  .sd-facts dt,
+  .sd-scores dt,
+  .sd-scores small,
+  .sd-caveat,
+  .sd-eyebrow,
+  .sd-kind,
+  .sd-stance,
+  .sd-theory-n,
+  .sd-ins-meta,
+  .sd-view.sm,
+  .sd .stat-k,
+  .sd .sc-name,
+  .sd .meter-top,
+  .sd .ladder-k,
+  .sd .ladder-sub,
+  .sd .cmp-label,
+  .sd .cmp-src a,
+  .sd .cmp-origin,
+  .sd .badge,
+  .sd .scenario .sc-prob,
+  .sd .stat-n,
+  .sd .seg-meta,
+  .sd .fin-tbl caption,
+  .sd .fin-tbl thead th,
+  .sd .legend,
+  .sd .pz,
+  .sd .pzb-zone,
+  .sd .pzb-now-label,
+  .sd .ladder-price::after { font-size: 13px; }
+  .sd .md code, .sd .md-inline code { font-size: max(13px, 0.85em); }
+  .sd .chart-scroll svg g[font-size="11"],
+  .sd .chart-scroll svg g[font-size="11.5"],
+  .sd .chart-scroll svg g[font-size="12"] { font-size: 13px; }
 }
+
+/* ข้อย่อยของสมมติฐาน (พับไว้ — หัวการ์ดมีแถบสถานะสรุปแล้ว) */
+.sd-claims .sd-more-body > .sd-h4:first-child { margin-top: var(--sp-1) !important; }
+.sd-claims .sd-more-body > .pill-list { margin-top: var(--sp-2); }
