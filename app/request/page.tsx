@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { listMyRequests, requestsAvailable, MAX_OPEN_REQUESTS_PER_USER } from "@/lib/stock-requests";
 import RequestStockForm from "@/components/RequestStockForm";
+import SectionHeader from "@/components/home/SectionHeader";
+import "../home.css";
+import "../utility.css";
 import "./request.css";
 
 export const dynamic = "force-dynamic";
@@ -37,42 +40,56 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
   const done = mine.filter((r) => r.in_system);
 
   return (
-    <div className="rq2">
-      <header className="rq2-head">
-        <h1>ขอให้วิเคราะห์หุ้น</h1>
-        <p className="rq2-lead">ไม่เจอหุ้นที่สนใจ? ส่งชื่อย่อหุ้นมาได้ ทีมจะเลือกวิเคราะห์ตัวที่มีคนขอมากก่อน</p>
+    <article className="hp ut rq2">
+      <header className="ut-hero">
+        <p className="hp-eyebrow">ขอให้วิเคราะห์</p>
+        <h1 className="ut-title">ขอให้วิเคราะห์หุ้น</h1>
+        <p className="ut-lede">ไม่เจอหุ้นที่สนใจ? ส่งชื่อย่อหุ้น (ticker) มาได้ ทีมจะเลือกวิเคราะห์ตัวที่มีคนขอมากก่อน</p>
+        {requestsAvailable && email && (
+          <dl className="ut-facts">
+            <div>
+              <dt>คำขอที่รอวิเคราะห์</dt>
+              <dd>
+                {waiting.length}/{MAX_OPEN_REQUESTS_PER_USER} ตัว
+              </dd>
+            </div>
+            <div>
+              <dt>มีรายงานแล้ว</dt>
+              <dd>
+                {done.length}/{mine.length} ตัว
+              </dd>
+            </div>
+          </dl>
+        )}
       </header>
 
       {!requestsAvailable ? (
-        <div className="rq2-none">ระบบคำขอยังใช้ไม่ได้ในตอนนี้</div>
+        <div className="ut-sec">
+          <div className="ut-empty">
+            <p>ระบบคำขอยังใช้ไม่ได้ในตอนนี้</p>
+          </div>
+        </div>
       ) : (
         <>
-          <section className="rq2-card" aria-label="ส่งคำขอ">
-            {/* key = ticker ที่เติมมา: กดลิงก์จากผลค้นหาตัวใหม่แล้วฟอร์มเริ่มใหม่ ไม่ค้างข้อความของคำขอก่อน */}
-            <RequestStockForm key={prefill} defaultTicker={prefill} />
-            <ul className="rq2-facts">
-              <li>ใช้เวลาเป็นวัน ไม่ใช่ทันที</li>
-              <li>ไม่รับประกันว่าจะวิเคราะห์ทุกตัว</li>
-              <li>ขอค้างไว้ได้สูงสุด {MAX_OPEN_REQUESTS_PER_USER} ตัว</li>
-            </ul>
+          <section className="ut-sec" id="rq-form" aria-labelledby="rq-form-t">
+            <SectionHeader id="rq-form-t" eyebrow="ส่งคำขอ" title="หุ้นตัวไหนที่อยากให้วิเคราะห์" />
+            <div className="ut-box rq2-card">
+              {/* key = ticker ที่เติมมา: กดลิงก์จากผลค้นหาตัวใหม่แล้วฟอร์มเริ่มใหม่ ไม่ค้างข้อความของคำขอก่อน */}
+              <RequestStockForm key={prefill} defaultTicker={prefill} />
+              <ul className="rq2-facts">
+                <li>ใช้เวลาเป็นวัน ไม่ใช่ทันที</li>
+                <li>ไม่รับประกันว่าจะวิเคราะห์ทุกตัว</li>
+                <li>ขอค้างไว้ได้สูงสุด {MAX_OPEN_REQUESTS_PER_USER} ตัว</li>
+              </ul>
+            </div>
           </section>
 
-          <section className="rq2-mine">
-            <div className="rq2-mine-head">
-              <h2 className="rq2-h2">คำขอของคุณ</h2>
-              {mine.length > 0 && (
-                <span className="rq2-tally">
-                  <span className="rq2-tally-wait">
-                    รอวิเคราะห์ <b>{waiting.length}</b>/{MAX_OPEN_REQUESTS_PER_USER}
-                  </span>
-                  <span className="rq2-tally-done">
-                    มีรายงานแล้ว <b>{done.length}</b>
-                  </span>
-                </span>
-              )}
-            </div>
+          <section className="ut-sec" id="rq-mine" aria-labelledby="rq-mine-t">
+            <SectionHeader id="rq-mine-t" eyebrow="ของคุณ" title="คำขอของคุณ" desc="เห็นเฉพาะคุณ · ตัวที่วิเคราะห์แล้วกดไปอ่านรายงานได้" />
             {mine.length === 0 ? (
-              <p className="rq2-empty">ยังไม่เคยส่งคำขอ</p>
+              <div className="ut-empty">
+                <p>ยังไม่เคยส่งคำขอ</p>
+              </div>
             ) : (
               <ul className="rq2-list">
                 {[...waiting, ...done].map((r) => (
@@ -94,6 +111,6 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
           </section>
         </>
       )}
-    </div>
+    </article>
   );
 }

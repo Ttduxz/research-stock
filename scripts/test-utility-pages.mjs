@@ -2,6 +2,7 @@
 /**
  * หน้าเครื่องมือ/บัญชี (inbox 2026-11-30-redesign-all-pages ขั้น C ข้อ 6) — ฟังก์ชันเดิมยังใช้ได้หลังรีดีไซน์
  *   best-price: คำอธิบาย คือ/ไม่ใช่คำสั่งซื้อขาย · การ์ด+ตาราง = จำนวนที่จัดอันดับ · ราคาสด x/N · คะแนนเรียงลด · จำนวนเกณฑ์ตรงคำอธิบาย + น้ำหนักรวม 100% · ศัพท์/วิธีคิดกางได้
+ *   request: ?ticker= เติมฟอร์ม · ตัวเลขมีตัวหาร · ส่ง ticker ผิดรูปแบบ/มีในระบบแล้ว ได้ข้อความตอบ (ไม่เขียน DB)
  *   watchlist: เพิ่มจากหน้าหุ้น → การ์ดขึ้น → เปิด/ปิดหน้าต่างรายละเอียด (คลิก/Enter/Esc) → เอาออกจากการ์ด → หน้าว่าง
  *
  * ใช้: เปิดเว็บที่ port อื่นที่ไม่ใช่ 3000 แล้ว
@@ -174,9 +175,33 @@ async function testBestPrice() {
   await ctx.close();
 }
 
+// ---------------- request (ไม่เขียน DB: ส่งเฉพาะ ticker รูปแบบผิด และ ticker ที่มีรายงานแล้ว — action ตอบกลับก่อนถึง addRequest) ----------------
+async function testRequest() {
+  const before = await countTest("stock_requests");
+  const inSystem = String((await db.execute("SELECT ticker FROM stocks ORDER BY ticker LIMIT 1")).rows[0].ticker);
+  const { ctx, page, status } = await open("/request?ticker=abc");
+  check(status === 200, "request: เปิดได้ (200)");
+  check((await page.locator("#rq-form input[name=ticker]").inputValue()) === "ABC", "request: ?ticker= เติมในฟอร์ม (ตัวพิมพ์ใหญ่)");
+  const facts = await page.locator(".ut-facts").innerText();
+  check(/รอวิเคราะห์\s*\d+\/\d+ ตัว/.test(facts) && /มีรายงานแล้ว\s*\d+\/\d+ ตัว/.test(facts), "request: ตัวเลขคำขอมีตัวหาร");
+  await page.locator("#rq-form input[name=ticker]").fill("$$ bad");
+  await page.locator("#rq-form button[type=submit]").click();
+  await page.locator(".rq2-msg.err").waitFor({ timeout: 15000 });
+  check(/รูปแบบ ticker ไม่ถูกต้อง/.test(await page.locator(".rq2-msg").innerText()), "request: ticker รูปแบบผิด → แจ้งเตือน");
+  await page.locator("#rq-form input[name=ticker]").fill(inSystem.toLowerCase());
+  await page.locator("#rq-form button[type=submit]").click();
+  await page.locator(".rq2-msg.ok").waitFor({ timeout: 15000 });
+  check(/มีรายงานในระบบแล้ว/.test(await page.locator(".rq2-msg").innerText()), `request: ${inSystem} มีในระบบ → ลิงก์ไปรายงาน`);
+  check((await page.locator(`.rq2-msg a[href="/stock/${inSystem}"]`).count()) === 1, "request: ข้อความตอบกลับมีลิงก์รายงาน");
+  check((await page.locator("#rq-mine .ut-empty, #rq-mine .rq2-list").count()) === 1, "request: ส่วนคำขอของคุณแสดง");
+  await ctx.close();
+  check((await countTest("stock_requests")) === before, "request: ไม่มีแถวใหม่ใน DB");
+}
+
 try {
   if (run("watchlist")) await testWatchlist();
   if (run("best-price")) await testBestPrice();
+  if (run("request")) await testRequest();
 } catch (e) {
   failures.push(redact(String(e?.message ?? e).slice(0, 300)));
 } finally {
