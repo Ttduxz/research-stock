@@ -1,6 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import Markdown from "@/components/Markdown";
+import GlossaryText from "@/components/GlossaryText";
+import HintGlossary from "@/components/HintGlossary";
+import StockSections from "@/components/StockSections";
+import { GLOSSARY } from "@/lib/glossary";
+import { fmtDate } from "@/lib/stock-price";
+import "../research.css";
 
 export const metadata: Metadata = {
   title: "โครงข่ายการเงิน AI: Nvidia, Blackstone และคำถามเรื่องฟองสบู่ | Tee Stock Research",
@@ -8,78 +14,121 @@ export const metadata: Metadata = {
     "งานวิจัยพิเศษ: วิเคราะห์เชิงลึกดีล SPV มูลค่า 500,000 ล้านดอลลาร์ของ Nvidia-Blackstone เส้นทางเงินหมุนเวียนในอุตสาหกรรม AI และความเสี่ยงเชิงระบบหากกลายเป็นฟองสบู่ที่แตก",
 };
 
+/**
+ * /research/ai-financing-web — งานวิจัยพิเศษ (เขียน 1 ก.ย. 2026 · เนื้อหาคงที่ในไฟล์นี้ ไม่อยู่ใน DB และไม่มีรอบทบทวน)
+ * รีดีไซน์ 2026-12-01 (inbox 2026-11-30-redesign-all-pages ขั้น C ข้อ 5): brief PAGE 4 "AI Research" (สลับ เข้าใจง่าย/นักวิเคราะห์)
+ * เป็นสเปกของรายงานรายหุ้น ไม่ตรงกับบทความพิเศษนี้ → ใช้ token/nav/รูปแบบเดียวกับรายงาน insight (/insights/[slug])
+ * ปรับแค่การจัดวาง: หัวเรื่อง + ข้อเท็จจริงของรายงาน → ตัวเลขสำคัญ ณ วันที่เขียน → เมนูในหน้า (บอกหัวข้อที่กำลังอ่าน)
+ * → เนื้อหา 10 ส่วน + แหล่งข้อมูล · ไม่แก้ถ้อยคำ/ตัวเลขของเนื้อหาวิจัย
+ * ศัพท์ในเนื้อหากดดูความหมายได้ (นิยามทั่วไปจาก lib/glossary.ts เฉพาะคำที่มีในหน้า)
+ */
+
 const TOC = [
-  { id: "deal", label: "01 ดีล SPV คืออะไร" },
-  { id: "loop", label: "02 วงจรเงินหมุนเวียน" },
-  { id: "bubble", label: "03 เป็นฟองสบู่จริงหรือไม่" },
-  { id: "risk", label: "04 ใครถือความเสี่ยงจริง" },
+  { id: "deal", label: "01 ดีล SPV" },
+  { id: "loop", label: "02 เงินหมุนเวียน" },
+  { id: "bubble", label: "03 ฟองสบู่?" },
+  { id: "risk", label: "04 ใครถือความเสี่ยง" },
   { id: "contagion", label: "05 ช่องทางแพร่กระจาย" },
-  { id: "impact", label: "06 ใครโดนบ้างถ้าแตก" },
+  { id: "impact", label: "06 ใครโดนบ้าง" },
   { id: "signals", label: "07 สัญญาณเตือน" },
   { id: "synthesis", label: "08 บทสรุป" },
-  { id: "deepdive", label: "09 วิเคราะห์ระดับลึกสุด" },
-  { id: "opinion", label: "10 ความเห็นส่วนตัว" },
+  { id: "deepdive", label: "09 วิเคราะห์ลึก" },
+  { id: "opinion", label: "10 ความเห็น" },
   { id: "sources", label: "แหล่งข้อมูล" },
 ];
 
+/** วันที่เขียนรายงาน (ไม่มีรอบทบทวน) */
+const WRITTEN = "2026-09-01";
+
+/** ตัวเลขสำคัญ ณ วันที่เขียน (คัดจากเนื้อหาด้านล่าง — ที่มาอยู่ในส่วนแหล่งข้อมูล) */
+const STATS: { k: string; v: string; n: string; tone?: "down" }[] = [
+  { k: "เป้าระดมทุน SPV", v: "$500B", n: "Nvidia + 6 สถาบันการเงิน" },
+  { k: "หนี้นอกงบดุล", v: "$2.13T", n: "5 hyperscaler รวมกัน" },
+  { k: "Capex hyperscaler 2026", v: "~$770B", n: "สูงกว่ายุค dot-com แล้ว" },
+  { k: "เครดิต Oracle", v: "BBB-", n: "เหนือ junk ขั้นเดียว", tone: "down" },
+  { k: "มูลค่าเสี่ยงหากแตก", v: "$33T", n: "ประเมินโดย WEF/Oliver Wyman", tone: "down" },
+];
+
+/** ศัพท์ที่มีในหน้านี้ (นิยามทั่วไป ไม่ใช่เนื้อหาวิจัย) */
+const TERMS = ["SPV", "MOU", "hyperscaler", "GPU", "capex", "CDS", "data center", "private credit", "REIT", "Fed"];
+const GLOSS = GLOSSARY.filter((g) => TERMS.includes(g.term)).map((g) => ({ term: g.term, meaning_md: g.meaning }));
+
 export default function AIFinancingWebPage() {
   return (
-    <>
-      <div className="crumbs">
-        <Link href="/">← หน้าแรก</Link>
-      </div>
+    <article className="rs">
+      <header className="rs-hero">
+        <nav className="rs-crumbs" aria-label="ตำแหน่งในเว็บ">
+          <Link href="/">ภาพรวม</Link>
+          <span aria-hidden="true">/</span>
+          <span>งานวิจัยพิเศษ</span>
+        </nav>
+        <p className="rs-cat">
+          <span className="rs-kind">งานวิจัยพิเศษ</span>
+          <span>ภาพรวมอุตสาหกรรม AI · ไม่ใช่การวิเคราะห์รายหุ้น</span>
+        </p>
+        <h1 className="rs-title">โครงข่ายการเงิน AI: Nvidia, Blackstone และคำถามเรื่องฟองสบู่</h1>
+        <GlossaryText
+          className="rs-dek"
+          text="รวบรวมและวิเคราะห์โครงสร้างดีล SPV ของ Nvidia กับ Blackstone, Apollo, KKR, BlackRock, Brookfield และ Goldman Sachs เส้นทางเงินหมุนเวียนในอุตสาหกรรม AI และความเสี่ยงเชิงระบบหากการลงทุนนี้กลายเป็นฟองสบู่ที่แตก"
+        />
+        <dl className="rs-facts">
+          <div>
+            <dt>ผลประเมินของรายงาน</dt>
+            <dd>
+              <span className="rs-flag">ความเสี่ยงเชิงระบบกำลังก่อตัว</span>
+            </dd>
+          </div>
+          <div>
+            <dt>วันที่เขียน</dt>
+            <dd>{fmtDate(WRITTEN)}</dd>
+          </div>
+          <div>
+            <dt>รอบทบทวน</dt>
+            <dd>ไม่มี — ตัวเลข ณ วันที่เขียน</dd>
+          </div>
+          <div>
+            <dt>แหล่งข้อมูล</dt>
+            <dd>
+              <a href="#sources">28 ลิงก์</a>
+            </dd>
+          </div>
+        </dl>
+      </header>
 
-      <div className="stock-head">
-        <h1>โครงข่ายการเงิน AI: Nvidia, Blackstone และคำถามเรื่องฟองสบู่</h1>
-      </div>
-      <p className="subtitle">
-        งานวิจัยพิเศษ · 1 กันยายน 2026 ·{" "}
-        <span className="badge risk-high">ความเสี่ยงเชิงระบบกำลังก่อตัว</span>
-      </p>
-      <p className="subtitle">
-        ไม่ใช่การวิเคราะห์รายหุ้น — รวบรวมและวิเคราะห์โครงสร้างดีล SPV ของ Nvidia กับ Blackstone,
-        Apollo, KKR, BlackRock, Brookfield และ Goldman Sachs เส้นทางเงินหมุนเวียนในอุตสาหกรรม AI
-        และความเสี่ยงเชิงระบบหากการลงทุนนี้กลายเป็นฟองสบู่ที่แตก
-      </p>
+      <section className="rs-keys" aria-labelledby="rs-keys-title">
+        <h2 id="rs-keys-title" className="rs-keys-h">
+          ตัวเลขสำคัญ <span>ณ {fmtDate(WRITTEN)} · ที่มาอยู่ในส่วนแหล่งข้อมูล</span>
+        </h2>
+        <ul className="rs-stats">
+          {STATS.map((s) => (
+            <li key={s.k}>
+              <p className="rs-stat-k">{s.k}</p>
+              <p className="rs-stat-v" data-tone={s.tone}>
+                {s.v}
+              </p>
+              <p className="rs-stat-n">{s.n}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <div className="rail">
-        <div className="stat">
-          <div className="stat-k">เป้าระดมทุน SPV</div>
-          <div className="stat-v">$500B</div>
-          <div className="stat-n">Nvidia + 6 สถาบันการเงิน</div>
-        </div>
-        <div className="stat">
-          <div className="stat-k">หนี้นอกงบดุล</div>
-          <div className="stat-v">$2.13T</div>
-          <div className="stat-n">5 hyperscaler รวมกัน</div>
-        </div>
-        <div className="stat">
-          <div className="stat-k">Capex hyperscaler 2026</div>
-          <div className="stat-v">~$770B</div>
-          <div className="stat-n">สูงกว่ายุค dot-com แล้ว</div>
-        </div>
-        <div className="stat">
-          <div className="stat-k">เครดิต Oracle</div>
-          <div className="stat-v dn">BBB-</div>
-          <div className="stat-n">เหนือ junk ขั้นเดียว</div>
-        </div>
-        <div className="stat">
-          <div className="stat-k">มูลค่าเสี่ยงหากแตก</div>
-          <div className="stat-v dn">$33T</div>
-          <div className="stat-n">ประเมินโดย WEF/Oliver Wyman</div>
-        </div>
-      </div>
+      <StockSections className="rs-body" toc=".rs-toc">
+        <nav className="rs-toc" aria-label="หัวข้อในหน้านี้">
+          <ul>
+            {TOC.map((t) => (
+              <li key={t.id}>
+                <a href={`#${t.id}`}>{t.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-      <nav className="toc" aria-label="หัวข้อในหน้า">
-        {TOC.map((t) => (
-          <a key={t.id} href={`#${t.id}`}>
-            {t.label}
-          </a>
-        ))}
-      </nav>
-
-      {/* ---------------- 01 ---------------- */}
-      <h2 id="deal">01 · ดีล SPV มูลค่า 500,000 ล้านดอลลาร์คืออะไรกันแน่</h2>
+        <div className="rs-read">
+          <HintGlossary terms={GLOSS} scope="#rs-content" />
+        </div>
+        <div className="rs-content" id="rs-content">
+      <section className="rs-sec" id="deal" aria-labelledby="deal-title">
+      <h2 id="deal-title" className="rs-h2">01 · ดีล SPV มูลค่า 500,000 ล้านดอลลาร์คืออะไรกันแน่</h2>
       <div className="card">
         <Markdown
           text={`วันที่ 10 สิงหาคม 2026 Nvidia ประกาศ MOU กับ Apollo, BlackRock, Blackstone, Brookfield, Goldman Sachs และ KKR เพื่อสร้าง "แพลตฟอร์มการเงิน" 6 แห่งแยกกัน ระดมทุนจากบุคคลที่สามให้ลูกค้าของ Nvidia นำไปสร้างศูนย์ข้อมูลและซื้อชิป
@@ -98,43 +147,43 @@ export default function AIFinancingWebPage() {
             <caption>ตัวอย่างดีล SPV ที่เกิดขึ้นแล้วในอุตสาหกรรม AI</caption>
             <thead>
               <tr>
-                <th style={{ textAlign: "left" }}>ดีล</th>
+                <th className="l">ดีล</th>
                 <th>มูลค่า</th>
-                <th style={{ textAlign: "left" }}>โครงสร้าง</th>
-                <th style={{ textAlign: "left" }}>ผู้ค้ำประกันความเสี่ยง</th>
+                <th className="l">โครงสร้าง</th>
+                <th className="l">ผู้ค้ำประกันความเสี่ยง</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td style={{ textAlign: "left" }}>
+                <td className="l">
                   <b>Meta &quot;Hyperion&quot;</b>
                   <br />
                   <span className="src">ต.ค. 2025, ลุยเซียนา</span>
                 </td>
                 <td className="col-now">$30B</td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>
+                <td className="l w">
                   หนี้ ~$27B จาก Pimco, BlackRock, Apollo + ทุน $3B จาก Blue Owl — SPV เป็นเจ้าของศูนย์ข้อมูลแล้วให้ Meta เช่า
                 </td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>
+                <td className="l w">
                   Meta ไม่บันทึกหนี้ในงบดุล; ผู้ถือหนี้รับความเสี่ยงจากมูลค่าคงเหลือของอาคาร/อุปกรณ์
                 </td>
               </tr>
               <tr>
-                <td style={{ textAlign: "left" }}>
+                <td className="l">
                   <b>Anthropic × Apollo × Blackstone</b>
                   <br />
                   <span className="src">มิ.ย. 2026</span>
                 </td>
                 <td className="col-now">$35B</td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>
+                <td className="l w">
                   สินเชื่อ 3 ชั้น (tranche) ค้ำด้วยชิปที่ให้เช่า เป้าหมาย 20GW ภายในปี 2028
                 </td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>
+                <td className="l w">
                   <b>Broadcom</b> รับประกันมูลค่าคงเหลือ (residual value) ของชิปหากเสื่อมสภาพเร็วกว่าคาด
                 </td>
               </tr>
               <tr>
-                <td style={{ textAlign: "left" }}>
+                <td className="l">
                   <b>Blackstone Data Center REIT (BDIT/BREIT)</b>
                 </td>
                 <td className="col-now">
@@ -142,10 +191,10 @@ export default function AIFinancingWebPage() {
                   <br />
                   <span className="src">(จาก $130B ต้นปี 2026)</span>
                 </td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>
+                <td className="l w">
                   สัดส่วนศูนย์ข้อมูลใน BREIT เพิ่มเป็น 27% ของสินทรัพย์รวม; เตรียมตั้งบริษัทมหาชนเพื่อซื้อศูนย์ข้อมูลโดยเฉพาะ
                 </td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>
+                <td className="l w">
                   กระจุกตัวในผู้เช่าระดับ investment-grade กลุ่มเล็ก — ความเสี่ยงตกอยู่กับผู้ถือหน่วยลงทุน BREIT
                 </td>
               </tr>
@@ -160,8 +209,10 @@ export default function AIFinancingWebPage() {
         </div>
       </div>
 
-      {/* ---------------- 02 ---------------- */}
-      <h2 id="loop">02 · วงจรการเงินแบบหมุนกลับ (Circular Financing)</h2>
+      </section>
+
+      <section className="rs-sec" id="loop" aria-labelledby="loop-title">
+      <h2 id="loop-title" className="rs-h2">02 · วงจรการเงินแบบหมุนกลับ (Circular Financing)</h2>
       <div className="card">
         <div className="chart-card">
           <div className="chart-scroll">
@@ -217,15 +268,17 @@ export default function AIFinancingWebPage() {
         />
       </div>
 
-      {/* ---------------- 03 ---------------- */}
-      <h2 id="bubble">03 · เป็นฟองสบู่จริงหรือไม่</h2>
+      </section>
+
+      <section className="rs-sec" id="bubble" aria-labelledby="bubble-title">
+      <h2 id="bubble-title" className="rs-h2">03 · เป็นฟองสบู่จริงหรือไม่</h2>
       <div className="card">
         <p className="prose-block">
           ทั้งสองฝั่งมีตัวเลขสนับสนุนตัวเอง — ประเด็นจึงไม่ใช่ว่าใครถูก แต่คือกลไกไหนพังก่อนถ้าสมมติฐานฝั่งใดฝั่งหนึ่งผิด
         </p>
         <div className="two">
           <div className="panel">
-            <h3 style={{ color: "var(--green)" }}>◆ ฝั่งเชื่อว่าไม่ใช่ฟองสบู่</h3>
+            <h3 data-side="for">◆ ฝั่งเชื่อว่าไม่ใช่ฟองสบู่</h3>
             <ul className="pill-list">
               <li><b>Jensen Huang (CEO Nvidia):</b> โลกยังลงทุนไปเพียง &quot;ไม่กี่แสนล้านดอลลาร์&quot; จากที่ต้องการอีก &quot;หลายล้านล้านดอลลาร์&quot; ในโครงสร้างพื้นฐาน AI</li>
               <li>ชิปรุ่นใหม่ขายหมดสต็อกต่อเนื่อง สะท้อนดีมานด์จริงที่ยังเกินอุปทาน</li>
@@ -234,7 +287,7 @@ export default function AIFinancingWebPage() {
             </ul>
           </div>
           <div className="panel">
-            <h3 style={{ color: "var(--red)" }}>◆ ฝั่งเชื่อว่าเป็นฟองสบู่</h3>
+            <h3 data-side="against">◆ ฝั่งเชื่อว่าเป็นฟองสบู่</h3>
             <ul className="pill-list risks">
               <li><b>Michael Burry:</b> อายุใช้งานจริงของ GPU อยู่ที่ 2–3 ปี แต่บันทึกค่าเสื่อมราคา 5–6 ปี ทำให้กำไรอุตสาหกรรมสูงเกินจริงรวม ~$176,000 ล้าน (2026–2028)</li>
               <li>capex-to-sales ของ hyperscaler ปี 2026 อยู่ที่ ~34% คาดแตะ 37% ปี 2028 — <b>สูงกว่าจุดพีคยุค dot-com ที่ ~32%</b></li>
@@ -251,8 +304,10 @@ export default function AIFinancingWebPage() {
         />
       </div>
 
-      {/* ---------------- 04 ---------------- */}
-      <h2 id="risk">04 · ใครถือความเสี่ยงจริง เมื่อหนี้ไม่อยู่ในงบดุลใคร</h2>
+      </section>
+
+      <section className="rs-sec" id="risk" aria-labelledby="risk-title">
+      <h2 id="risk-title" className="rs-h2">04 · ใครถือความเสี่ยงจริง เมื่อหนี้ไม่อยู่ในงบดุลใคร</h2>
       <div className="card">
         <div className="chart-card">
           <div className="chart-scroll">
@@ -323,39 +378,41 @@ export default function AIFinancingWebPage() {
           <table className="fin-tbl">
             <thead>
               <tr>
-                <th style={{ textAlign: "left" }}>ผู้ถือความเสี่ยง</th>
+                <th className="l">ผู้ถือความเสี่ยง</th>
                 <th>ขนาด exposure</th>
-                <th style={{ textAlign: "left" }}>หมายเหตุ</th>
+                <th className="l">หมายเหตุ</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td style={{ textAlign: "left" }}>บริษัทประกันชีวิตรายใหญ่</td>
+                <td className="l">บริษัทประกันชีวิตรายใหญ่</td>
                 <td className="col-now">~$1T</td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>private credit คิดเป็น 14% ของงบดุล (2024) เพิ่มจาก 3%→6% ของ general account (2020→2026)</td>
+                <td className="l w">private credit คิดเป็น 14% ของงบดุล (2024) เพิ่มจาก 3%→6% ของ general account (2020→2026)</td>
               </tr>
               <tr>
-                <td style={{ textAlign: "left" }}>สินเชื่อธนาคารสู่ non-bank</td>
+                <td className="l">สินเชื่อธนาคารสู่ non-bank</td>
                 <td className="col-now">~25%</td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>ของสินเชื่อธนาคารสู่สถาบันการเงินที่ไม่ใช่ธนาคาร ปัจจุบันไหลไปบริษัทสินเชื่อเอกชน (จาก 1% ปี 2013)</td>
+                <td className="l w">ของสินเชื่อธนาคารสู่สถาบันการเงินที่ไม่ใช่ธนาคาร ปัจจุบันไหลไปบริษัทสินเชื่อเอกชน (จาก 1% ปี 2013)</td>
               </tr>
               <tr>
-                <td style={{ textAlign: "left" }}>Data center ABS/CMBS</td>
+                <td className="l">Data center ABS/CMBS</td>
                 <td className="col-now">$4B → $61B</td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>เติบโต 15 เท่าตั้งแต่ปี 2020 ถึงกลางปี 2026</td>
+                <td className="l w">เติบโต 15 เท่าตั้งแต่ปี 2020 ถึงกลางปี 2026</td>
               </tr>
               <tr>
-                <td style={{ textAlign: "left" }}>หนี้นอกงบดุล 5 hyperscaler</td>
+                <td className="l">หนี้นอกงบดุล 5 hyperscaler</td>
                 <td className="col-now">$2.13T</td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>เทียบพันธบัตรสาธารณะที่ออกจริงเพียง $445.8B — ต่างกันเกือบ 5 เท่า</td>
+                <td className="l w">เทียบพันธบัตรสาธารณะที่ออกจริงเพียง $445.8B — ต่างกันเกือบ 5 เท่า</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* ---------------- 05 ---------------- */}
-      <h2 id="contagion">05 · ช่องทางแพร่กระจายความเสี่ยง — Oracle ในฐานะ &quot;นกขมิ้นในเหมืองถ่านหิน&quot;</h2>
+      </section>
+
+      <section className="rs-sec" id="contagion" aria-labelledby="contagion-title">
+      <h2 id="contagion-title" className="rs-h2">05 · ช่องทางแพร่กระจายความเสี่ยง — Oracle ในฐานะ &quot;นกขมิ้นในเหมืองถ่านหิน&quot;</h2>
       <div className="card">
         <Markdown
           text={`วันที่ 9 กรกฎาคม 2026 S&P ปรับลดอันดับเครดิตของ Oracle จาก BBB เหลือ **BBB-** — เหนือระดับ junk เพียงขั้นเดียว — โดยระบุความเสี่ยงจากการกระจุกตัวของลูกค้าไปที่ OpenAI เป็นเหตุผลหลัก ภาระผูกพันค้างส่ง (RPO) ของ Oracle พุ่งไปถึง **$638,000 ล้าน** โดยประมาณครึ่งหนึ่งมาจาก OpenAI เพียงรายเดียว
@@ -368,7 +425,7 @@ export default function AIFinancingWebPage() {
           <cite>— สรุปมุมมองนักวิเคราะห์ต่อความเสี่ยงของ Oracle ในฐานะจุดเริ่มความเครียดที่เป็นไปได้, 2026</cite>
         </div>
 
-        <h3 style={{ fontSize: 15, margin: "18px 0 8px" }}>สามฉากทัศน์ที่เป็นไปได้</h3>
+        <h3>สามฉากทัศน์ที่เป็นไปได้</h3>
         <div className="scenarios">
           <div className="scenario bull">
             <div className="sc-name">ปรับฐานค่อยเป็นค่อยไป</div>
@@ -392,8 +449,10 @@ export default function AIFinancingWebPage() {
         />
       </div>
 
-      {/* ---------------- 06 ---------------- */}
-      <h2 id="impact">06 · ใครโดนบ้าง ถ้าฟองสบู่แตกจริง</h2>
+      </section>
+
+      <section className="rs-sec" id="impact" aria-labelledby="impact-title">
+      <h2 id="impact-title" className="rs-h2">06 · ใครโดนบ้าง ถ้าฟองสบู่แตกจริง</h2>
       <div className="card">
         <p className="prose-block">เรียงจากผู้ที่รับความเสี่ยงเชิงระบบสูงสุด ไปจนถึงผู้ที่กระทบทางอ้อมผ่านเศรษฐกิจโดยรวม</p>
         <div className="stake-grid">
@@ -440,8 +499,10 @@ export default function AIFinancingWebPage() {
         </div>
       </div>
 
-      {/* ---------------- 07 ---------------- */}
-      <h2 id="signals">07 · สัญญาณเตือนที่ควรจับตาต่อจากนี้</h2>
+      </section>
+
+      <section className="rs-sec" id="signals" aria-labelledby="signals-title">
+      <h2 id="signals-title" className="rs-h2">07 · สัญญาณเตือนที่ควรจับตาต่อจากนี้</h2>
       <div className="card">
         <ul className="pill-list">
           <li><b>CDS/credit spread ของ Oracle และ hyperscaler อื่น:</b> ปัจจุบันสูงสุดในรอบ 18 ปี — หากยังไต่ระดับต่อเนื่องหรือลามไปยัง Meta, Microsoft, CoreWeave เป็นสัญญาณเตือนสำคัญ</li>
@@ -454,8 +515,10 @@ export default function AIFinancingWebPage() {
         </ul>
       </div>
 
-      {/* ---------------- 08 ---------------- */}
-      <h2 id="synthesis">08 · บทสรุปเชิงวิเคราะห์และข้อควรระวัง</h2>
+      </section>
+
+      <section className="rs-sec" id="synthesis" aria-labelledby="synthesis-title">
+      <h2 id="synthesis-title" className="rs-h2">08 · บทสรุปเชิงวิเคราะห์และข้อควรระวัง</h2>
       <div className="card">
         <Markdown
           text={`จากข้อมูลที่รวบรวมได้ ดีล SPV มูลค่า 500,000 ล้านดอลลาร์ระหว่าง Nvidia กับ Blackstone และสถาบันการเงินอีก 5 แห่ง**ไม่ใช่เหตุการณ์โดดเดี่ยว** แต่คือการขยายขนาดของรูปแบบการเงินที่มีอยู่แล้ว (Meta Hyperion, Anthropic-Apollo-Blackstone) ให้ใหญ่ขึ้นอีกหลายเท่า จุดร่วมของทุกดีลคือการใช้ "กำลังประมวลผล" เป็นหลักประกันสินเชื่อ และผลักความเสี่ยงทางการเงินออกจากงบดุลบริษัทเทคโนโลยีที่แข็งแรง ไปสู่ผู้ให้กู้ปลายทางที่กระจายอยู่ในกรมธรรม์ประกันชีวิต เงินบำนาญ และพอร์ตนักลงทุนรายย่อยจำนวนมาก
@@ -470,8 +533,10 @@ export default function AIFinancingWebPage() {
         </div>
       </div>
 
-      {/* ---------------- 09 ---------------- */}
-      <h2 id="deepdive">
+      </section>
+
+      <section className="rs-sec" id="deepdive" aria-labelledby="deepdive-title">
+      <h2 id="deepdive-title" className="rs-h2">
         09 · วิเคราะห์แบบลึกสุด <span className="badge cat">Fable 5 · deep synthesis</span>
       </h2>
       <div className="card">
@@ -493,20 +558,20 @@ export default function AIFinancingWebPage() {
 - **ผู้รับความเสี่ยงตัวจริง** — ปลายสายพานคือผู้ถือกรมธรรม์ประกันชีวิต สมาชิกกองทุนบำนาญ และครัวเรือนสหรัฐฯ ที่ไม่รู้ตัวว่าถือความเสี่ยงนี้ ไม่มีที่นั่งบนโต๊ะเจรจา และได้ผลตอบแทนชดเชยความเสี่ยงน้อยที่สุด`}
         />
 
-        <h3 style={{ fontSize: 15, margin: "18px 0 8px" }}>จุดวิกฤตที่เป็นไปได้จริง 3 จุด</h3>
+        <h3>จุดวิกฤตที่เป็นไปได้จริง 3 จุด</h3>
         <div className="tbl-scroll">
           <table className="fin-tbl">
             <thead>
               <tr>
-                <th style={{ textAlign: "left" }}>Trigger</th>
-                <th style={{ textAlign: "left" }}>กลไก</th>
+                <th className="l">Trigger</th>
+                <th className="l">กลไก</th>
                 <th>โอกาส (อัตวิสัย)</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td style={{ textAlign: "left" }}><b>Oracle หลุด investment grade</b></td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>อยู่ BBB- แล้ว, CDS สูงสุดรอบ 18 ปี, FCF deficit จ่อแตะ $42B — หลุด IG จะบังคับให้กองทุน IG-mandate เทขาย</td>
+                <td className="l"><b>Oracle หลุด investment grade</b></td>
+                <td className="l w">อยู่ BBB- แล้ว, CDS สูงสุดรอบ 18 ปี, FCF deficit จ่อแตะ $42B — หลุด IG จะบังคับให้กองทุน IG-mandate เทขาย</td>
                 <td className="col-now">
                   <span className="badge risk-mid">~35–45%</span>
                   <br />
@@ -514,8 +579,8 @@ export default function AIFinancingWebPage() {
                 </td>
               </tr>
               <tr>
-                <td style={{ textAlign: "left" }}><b>OpenAI ระดมทุนสะดุด</b></td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>ไม่จำเป็นต้องล้มละลาย แค่รอบระดมทุนถัดไป valuation ไม่ขึ้น (flat/down round) ก็พอสั่นคลอนทั้งระบบ</td>
+                <td className="l"><b>OpenAI ระดมทุนสะดุด</b></td>
+                <td className="l w">ไม่จำเป็นต้องล้มละลาย แค่รอบระดมทุนถัดไป valuation ไม่ขึ้น (flat/down round) ก็พอสั่นคลอนทั้งระบบ</td>
                 <td className="col-now">
                   <span className="badge risk-mid">~30–40%</span>
                   <br />
@@ -523,8 +588,8 @@ export default function AIFinancingWebPage() {
                 </td>
               </tr>
               <tr>
-                <td style={{ textAlign: "left" }}><b>Impairment GPU รายแรกจาก auditor</b></td>
-                <td style={{ textAlign: "left", whiteSpace: "normal" }}>หาก auditor บังคับลดอายุค่าเสื่อมของ hyperscaler รายใดรายหนึ่ง ทุกรายต้องรีวิวตาม</td>
+                <td className="l"><b>Impairment GPU รายแรกจาก auditor</b></td>
+                <td className="l w">หาก auditor บังคับลดอายุค่าเสื่อมของ hyperscaler รายใดรายหนึ่ง ทุกรายต้องรีวิวตาม</td>
                 <td className="col-now">
                   <span className="badge risk-high">~40–50%</span>
                   <br />
@@ -534,7 +599,7 @@ export default function AIFinancingWebPage() {
             </tbody>
           </table>
         </div>
-        <p className="src" style={{ marginTop: 8 }}>
+        <p className="src rs-tblnote">
           หมายเหตุ: ตัวเลขโอกาสในตารางนี้เป็นการประเมินเชิงอัตวิสัยของผู้วิเคราะห์ (Fable) บนพื้นฐานข้อมูลข้างต้น ไม่ใช่แบบจำลองทางสถิติที่ผ่านการพิสูจน์
         </p>
 
@@ -545,10 +610,12 @@ export default function AIFinancingWebPage() {
         />
       </div>
 
-      {/* ---------------- 10 ---------------- */}
-      <h2 id="opinion">10 · ความเห็นส่วนตัวของผู้วิเคราะห์</h2>
+      </section>
+
+      <section className="rs-sec" id="opinion" aria-labelledby="opinion-title">
+      <h2 id="opinion-title" className="rs-h2">10 · ความเห็นส่วนตัวของผู้วิเคราะห์</h2>
       <div className="card opinion">
-        <span className="badge cat" style={{ marginBottom: 12, display: "inline-block" }}>
+        <span className="badge cat rs-opinion-k">
           ความเห็นส่วนตัว — ไม่ใช่ข้อเท็จจริง ไม่ใช่คำแนะนำการลงทุน
         </span>
 
@@ -580,10 +647,12 @@ export default function AIFinancingWebPage() {
         />
       </div>
 
-      {/* ---------------- Sources ---------------- */}
-      <h2 id="sources">แหล่งข้อมูลอ้างอิง</h2>
+      </section>
+
+      <section className="rs-sec" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title" className="rs-h2">แหล่งข้อมูลอ้างอิง</h2>
       <div className="card">
-        <h3 style={{ fontSize: 14 }}>ดีล SPV และโครงสร้างการเงิน</h3>
+        <h3>ดีล SPV และโครงสร้างการเงิน</h3>
         <ul className="pill-list">
           <li><a href="https://www.cnbc.com/2026/08/10/nvidia-wall-street-asset-managers-500-billion-ai-push.html" target="_blank" rel="noopener noreferrer">CNBC — Nvidia lines up $500 billion in financing</a></li>
           <li><a href="https://nvidianews.nvidia.com/news/nvidia-partners-with-apollo-blackrock-blackstone-brookfield-goldman-sachs-and-kkr-to-establish-ai-compute-infrastructure-financing-platforms-to-mobilize-over-500-billion-of-third-party-capital" target="_blank" rel="noopener noreferrer">Nvidia Newsroom — ประกาศดีลอย่างเป็นทางการ</a></li>
@@ -595,7 +664,7 @@ export default function AIFinancingWebPage() {
           <li><a href="https://www.datacenterdynamics.com/en/news/blackstone-to-launch-publicly-traded-ai-data-center-acquisition-company-report/" target="_blank" rel="noopener noreferrer">Data Center Dynamics — Blackstone data center REIT</a></li>
         </ul>
 
-        <h3 style={{ fontSize: 14 }}>วงจรการเงินหมุนเวียนและฟองสบู่</h3>
+        <h3>วงจรการเงินหมุนเวียนและฟองสบู่</h3>
         <ul className="pill-list">
           <li><a href="https://www.bloomberg.com/graphics/2026-ai-circular-deals/" target="_blank" rel="noopener noreferrer">Bloomberg — AI Circular Deals</a></li>
           <li><a href="https://www.axios.com/2026/07/27/nvidia-openai-financing-ai-jensen-huang-ssi" target="_blank" rel="noopener noreferrer">Axios — Nvidia reignites circular AI concerns</a></li>
@@ -604,7 +673,7 @@ export default function AIFinancingWebPage() {
           <li><a href="https://fortune.com/2026/07/25/nvidia-ceo-jensen-huang-chip-stocks-boom-bust-soon-this-time-is-different/" target="_blank" rel="noopener noreferrer">Fortune — Jensen Huang &quot;this time is different&quot;</a></li>
         </ul>
 
-        <h3 style={{ fontSize: 14 }}>ความเสี่ยงเชิงระบบและคำเตือนจากหน่วยงานกำกับ</h3>
+        <h3>ความเสี่ยงเชิงระบบและคำเตือนจากหน่วยงานกำกับ</h3>
         <ul className="pill-list">
           <li><a href="https://fortune.com/2026/06/29/bis-central-bank-warning-hyperscaler-data-center-1-trillion-gamble-recession/" target="_blank" rel="noopener noreferrer">Fortune — รายงานประจำปี BIS 2026</a></li>
           <li><a href="https://www.cnbc.com/2026/06/28/debt-ai-boom-and-economic-fragilities-raise-global-risks-bis-says.html" target="_blank" rel="noopener noreferrer">CNBC — BIS warns of AI boom risks</a></li>
@@ -615,14 +684,14 @@ export default function AIFinancingWebPage() {
           <li><a href="https://www.bloomberg.com/news/articles/2026-01-21/ai-contagion-channels-show-huge-economic-risk-if-bubble-bursts" target="_blank" rel="noopener noreferrer">Bloomberg — AI contagion channels</a></li>
         </ul>
 
-        <h3 style={{ fontSize: 14 }}>Oracle, OpenAI และตัวชี้วัดเครดิต</h3>
+        <h3>Oracle, OpenAI และตัวชี้วัดเครดิต</h3>
         <ul className="pill-list">
           <li><a href="https://mlq.ai/news/sp-downgrades-oracle-to-bbb-one-notch-above-junk-citing-openai-concentration-risk/" target="_blank" rel="noopener noreferrer">MLQ — S&amp;P downgrades Oracle to BBB-</a></li>
           <li><a href="https://finance.biggo.com/news/8d518fad-924d-4476-b1d8-47ea237a437e" target="_blank" rel="noopener noreferrer">BigGo Finance — Oracle CDS hits 18-year high</a></li>
           <li><a href="https://www.bloomberg.com/news/articles/2026-07-16/oracle-risks-falling-behind-in-ai-race-as-spending-binge-bites" target="_blank" rel="noopener noreferrer">Bloomberg — Oracle credit downgrade risk</a></li>
         </ul>
 
-        <h3 style={{ fontSize: 14 }}>Capex, ค่าเสื่อมราคา และการเปรียบเทียบเชิงประวัติศาสตร์</h3>
+        <h3>Capex, ค่าเสื่อมราคา และการเปรียบเทียบเชิงประวัติศาสตร์</h3>
         <ul className="pill-list">
           <li><a href="https://www.gurufocus.com/news/8955673/michael-burry-warns-of-ai-market-bubble-risks" target="_blank" rel="noopener noreferrer">GuruFocus — Michael Burry&apos;s AI bubble warning</a></li>
           <li><a href="https://intuitionlabs.ai/articles/ai-bubble-vs-dot-com-comparison" target="_blank" rel="noopener noreferrer">IntuitionLabs — AI Bubble vs. Dot-com Bubble</a></li>
@@ -631,14 +700,17 @@ export default function AIFinancingWebPage() {
           <li><a href="https://www.tomshardware.com/tech-industry/more-than-50-percent-of-nvidias-data-center-revenue-comes-from-three-customers-usd21-9-billion-in-sales-recorded-from-the-unnamed-companies" target="_blank" rel="noopener noreferrer">Tom&apos;s Hardware — Nvidia customer concentration</a></li>
         </ul>
       </div>
+      </section>
+        </div>
+      </StockSections>
 
-      <p className="disclaimer" style={{ marginTop: 24 }}>
+      <p className="rs-disclaimer">
         รายงานนี้จัดทำโดยรวบรวมข้อมูลจากแหล่งข่าวและรายงานสาธารณะที่เผยแพร่จริงในช่วงปี 2025–2026
         (ค้นคว้าและเรียบเรียงส่วนที่ 01–08 โดย Claude Sonnet 5) ส่วนที่ 09–10 เป็นการวิเคราะห์เชิงลึกและความเห็นเพิ่มเติมที่จัดทำโดย
         Claude Fable 5 บนพื้นฐานข้อเท็จจริงชุดเดียวกัน ทุกตัวเลขอ้างอิงจากแหล่งที่ระบุไว้ข้างต้น ณ เวลาที่ค้นคว้า (1 กันยายน 2026)
         สถานการณ์ทางการเงินเปลี่ยนแปลงได้รวดเร็ว ผู้อ่านควรตรวจสอบข้อมูลล่าสุดเพิ่มเติมก่อนนำไปใช้อ้างอิงต่อ
         เนื้อหาทั้งหมดเป็นการวิเคราะห์เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน
       </p>
-    </>
+    </article>
   );
 }

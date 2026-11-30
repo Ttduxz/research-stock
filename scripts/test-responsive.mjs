@@ -47,6 +47,9 @@ const PAGES = {
   "/stocks": { name: "stocks", sections: ["header.gn", ".xs-hero", ".xs-tools", ".xs-chips", ".xs-table"] },
   "/track-record": { name: "track-record", sections: ["header.gn", ".rec-hero", ".rec-toc", "#summary", "#method", "#weekly", "#industry", "#misses", "#claims"] },
   "/insights": { name: "insights", sections: ["header.gn", ".ins-hero", ".ins-tools", ".ins-chips", ".ins-grid"] },
+  // งานวิจัยพิเศษ — brief PAGE 4 ไม่ตรงกับหน้านี้ ใช้รูปแบบรายงาน insight
+  "/research/ai-financing-web": { name: "research", sections: ["header.gn", ".rs-hero", ".rs-stats", ".rs-toc", "#deal", "#opinion", "#sources"] },
+  "/methodology": { name: "methodology", sections: ["header.gn", ".mt-hero", ".mt-toc", "#steps", "#read", "#rate", "#mt-example", "#limits"] },
 };
 // หน้าหุ้น (/stock/NVDA, /stock/AAPL?run=3 …) — brief PAGE 3 · ชื่อภาพ stock-<ticker>-<กว้าง>.png
 const STOCK = PAGE.match(/^\/stock\/([A-Za-z0-9.\-]+)/);

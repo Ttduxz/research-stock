@@ -1,0 +1,177 @@
+/* ============================================================
+   งานวิจัยพิเศษ /research/* — รูปแบบเดียวกับรายงาน insight (app/insights/insights.css) · คลาสขึ้นต้น rs-
+   token: app/tokens.css · ส่วนประกอบเนื้อหาเดิม (card, fin-tbl, stake, scenario, quote, note …) ปรับเฉพาะภายใต้ .rs
+   ทุก grid ใช้ minmax(0, …) + min-width: 0 กันข้อความไทยยาวดันจอล้น
+   ============================================================ */
+
+.rs { min-width: 0; }
+.rs h1, .rs h2, .rs h3 { margin: 0; padding: 0; border: 0; letter-spacing: 0; font-family: var(--f-sans); }
+.rs h2::before { display: none; }
+.rs :is(h1, h2, h3, p, li, dd, a, td) { word-break: auto-phrase; overflow-wrap: break-word; }
+.rs .md { overflow-wrap: anywhere; }
+.rs [id] { scroll-margin-top: calc(var(--nav-h) + 64px); }
+
+/* ---------- หัวเรื่อง (แถบขาวเต็มจอ แบบ /insights/[slug]) ---------- */
+.rs-hero {
+  display: grid; gap: var(--sp-3);
+  margin-top: calc(-1 * var(--sp-6));
+  padding: var(--sp-5) 0 var(--sp-6);
+  background: var(--c-surface);
+  box-shadow: 0 0 0 100vmax var(--c-surface), 0 1px 0 100vmax var(--c-border);
+  clip-path: inset(0 -100vmax -1px);
+}
+.rs-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: var(--fs-small); color: var(--c-muted); }
+.rs-crumbs a { color: var(--c-text-2); text-decoration: none; }
+.rs-crumbs a:hover { color: var(--c-green); text-decoration: underline; }
+.rs-cat { margin: var(--sp-2) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); font-size: var(--fs-meta); font-weight: 600; color: var(--c-green); }
+.rs-kind { padding: 0 8px; border-radius: 999px; line-height: 1.7; border: 1px solid #c7dccf; background: var(--c-confirmed-wash); color: var(--c-confirmed-ink); white-space: nowrap; }
+.rs .rs-title { max-width: 30ch; font-size: clamp(26px, 3.4vw, 36px); font-weight: 700; line-height: 1.35; color: var(--c-forest); }
+.rs-dek { margin: 0; max-width: 68ch; font-size: 18px; line-height: 1.7; color: var(--c-text); }
+.rs-facts {
+  display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-6);
+  margin: var(--sp-2) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-soft);
+}
+.rs-facts > div { min-width: 0; padding-left: var(--sp-3); border-left: 2px solid var(--c-gold); }
+.rs-facts dt { font-size: var(--fs-meta); color: var(--c-muted); white-space: nowrap; }
+.rs-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; color: var(--c-text); }
+.rs-facts dd a { color: var(--c-green); }
+.rs-flag { display: inline-flex; align-items: center; gap: 6px; color: var(--c-invalidated-ink); }
+.rs-flag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c-invalidated); flex: none; }
+
+/* ---------- ตัวเลขสำคัญ ---------- */
+.rs-keys { padding: var(--sp-6) 0 var(--sp-5); }
+.rs .rs-keys-h { font-size: 16px; font-weight: 700; color: var(--c-forest); }
+.rs-keys-h span { margin-left: var(--sp-2); font-size: var(--fs-small); font-weight: 500; color: var(--c-muted); }
+.rs-stats { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); }
+.rs-stats li { min-width: 0; padding: var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.rs-stat-k { margin: 0; font-size: var(--fs-small); color: var(--c-text-2); line-height: 1.5; }
+.rs-stat-v { margin: 4px 0 0; font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--c-forest); font-variant-numeric: tabular-nums; }
+.rs-stat-v[data-tone="down"] { color: var(--c-invalidated-ink); }
+.rs-stat-n { margin: 4px 0 0; font-size: var(--fs-small); line-height: 1.5; color: var(--c-muted); }
+
+/* ---------- เมนูในหน้า (ติดใต้หัวเว็บ) ---------- */
+.rs-body { min-width: 0; }
+.rs-toc {
+  position: sticky; top: var(--nav-h); z-index: 20;
+  margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter);
+  background: rgba(247, 248, 245, 0.96); border-bottom: 1px solid var(--c-border);
+  backdrop-filter: saturate(1.2) blur(6px);
+}
+.rs-toc ul { display: flex; gap: var(--sp-1); margin: 0; padding: var(--sp-2) 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.rs-toc ul::-webkit-scrollbar { display: none; }
+.rs-toc a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--sp-3); border-radius: var(--r-sm);
+  font-size: 14px; font-weight: 500; color: var(--c-text-2); text-decoration: none; white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.rs-toc a:hover { background: var(--c-soft); color: var(--c-text); }
+.rs-toc a[aria-current="true"] { background: var(--c-forest); color: #fff; }
+
+.rs-read { max-width: var(--w-read); min-width: 0; padding-top: var(--sp-6); }
+.rs-read .gl-box { margin: 0; }
+.rs-read .gl-box-k { font-size: 12px; }
+
+/* ---------- ส่วนเนื้อหา ---------- */
+.rs-sec { padding: var(--sp-7) 0 var(--sp-2); min-width: 0; max-width: 880px; }
+.rs-sec + .rs-sec { border-top: 1px solid var(--c-border); }
+.rs .rs-h2 { margin-bottom: var(--sp-4); font-size: var(--fs-section); font-weight: 700; line-height: 1.4; color: var(--c-forest); }
+.rs .rs-h2 .badge { margin-left: var(--sp-2); vertical-align: middle; }
+.rs .card { padding: 0; margin: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+.rs .card.opinion { padding: var(--sp-5); border: 1px solid var(--c-border); border-left: 3px solid var(--c-gold); border-radius: var(--r-md); background: var(--c-surface); }
+.rs .md { font-size: 16.5px; line-height: 1.9; color: var(--c-text); max-width: var(--w-read); }
+.rs .md h3 { margin: var(--sp-5) 0 var(--sp-2); font-size: 17px; color: var(--c-text); }
+.rs .md > :first-child { margin-top: 0; }
+.rs .card > h3 { margin: var(--sp-6) 0 var(--sp-2); font-size: 17px; font-weight: 700; line-height: 1.5; color: var(--c-text); }
+.rs .prose-block { max-width: var(--w-read); font-size: 16px; line-height: 1.8; color: var(--c-text-2); }
+
+/* ตาราง */
+.rs .tbl-scroll { margin: var(--sp-5) 0; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.rs .fin-tbl { font-size: 14px; }
+.rs .fin-tbl caption { padding: var(--sp-3) var(--sp-4) 2px; font-size: var(--fs-small); color: var(--c-text-2); }
+.rs .fin-tbl th, .rs .fin-tbl td { padding: 10px 14px; border-bottom-color: var(--c-soft); vertical-align: top; }
+.rs .fin-tbl thead th { background: var(--c-bg); color: var(--c-text-2); font-size: var(--fs-small); font-weight: 600; }
+.rs .fin-tbl :is(th, td).l { text-align: left; }
+.rs .fin-tbl td.w { white-space: normal; min-width: 220px; line-height: 1.65; }
+.rs .fin-tbl .src, .rs .src { font-size: var(--fs-meta); color: var(--c-muted); }
+.rs .rs-tblnote { margin: var(--sp-2) 0 0; max-width: var(--w-read); font-size: var(--fs-small); line-height: 1.6; }
+
+/* แผนภาพ */
+.rs .chart-card { margin: var(--sp-5) 0; padding: var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: none; }
+.rs .fig-caption { margin-top: var(--sp-3); font-size: var(--fs-small); line-height: 1.6; color: var(--c-text-2); text-align: left; text-transform: none; letter-spacing: 0; font-family: var(--f-sans); }
+
+/* สองฝั่ง */
+.rs .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); margin: var(--sp-5) 0; }
+.rs .panel { min-width: 0; padding: var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); box-shadow: none; }
+.rs .panel h3 { margin: 0 0 var(--sp-2); font-size: 16px; font-weight: 700; }
+.rs .panel h3[data-side="for"] { color: var(--c-confirmed-ink); }
+.rs .panel h3[data-side="against"] { color: var(--c-invalidated-ink); }
+
+/* รายการ */
+.rs .pill-list { gap: var(--sp-2); }
+.rs .pill-list li { font-size: 15px; line-height: 1.75; color: var(--c-text); }
+.rs .pill-list li::before { top: 0.85em; width: 6px; height: 6px; border-radius: 2px; background: var(--c-green-2); }
+.rs .pill-list.risks li::before { background: var(--c-invalidated); }
+.rs #sources .pill-list li { font-size: 14px; }
+.rs #sources .pill-list a { color: var(--c-text); text-decoration-color: #c9d1ca; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.rs #sources .pill-list a:hover { color: var(--c-green); text-decoration-color: currentColor; }
+
+/* คำพูดอ้างอิง / หมายเหตุ */
+.rs .quote { margin: var(--sp-5) 0; padding: var(--sp-2) 0 var(--sp-2) var(--sp-4); border: 0; border-left: 3px solid var(--c-gold); background: none; font-size: 17px; line-height: 1.75; color: var(--c-forest); max-width: var(--w-read); }
+.rs .quote cite { margin-top: var(--sp-2); font-size: var(--fs-small); letter-spacing: 0; text-transform: none; font-family: var(--f-sans); color: var(--c-muted); }
+.rs .note { margin: var(--sp-5) 0; padding: var(--sp-4); border-radius: 0 var(--r-sm) var(--r-sm) 0; font-size: 15px; line-height: 1.75; max-width: var(--w-read); background: var(--c-weakened-wash); border-left: 3px solid var(--c-weakened); }
+.rs .note.warn { background: var(--c-invalidated-wash); border-left-color: var(--c-invalidated); }
+
+/* ฉากทัศน์ */
+.rs .scenarios { gap: var(--sp-4) var(--sp-5); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rs .scenario { min-width: 0; padding-top: var(--sp-3); }
+.rs .scenario.bull { border-top-color: var(--c-confirmed); }
+.rs .scenario.base { border-top-color: var(--c-weakened); }
+.rs .scenario.bear { border-top-color: var(--c-invalidated); }
+.rs .scenario .sc-name { font-size: 16px; color: var(--c-text); }
+.rs .scenario .sc-prob { font-size: var(--fs-small); font-family: var(--f-sans); color: var(--c-text-2); font-weight: 600; }
+.rs .scenario .sc-note { font-size: 14.5px; color: var(--c-text-2); }
+
+/* ใครโดนบ้าง */
+.rs .stake-grid { margin: var(--sp-4) 0; border-top: 1px solid var(--c-border); }
+.rs .stake { padding: var(--sp-4) 0; border: 0; border-bottom: 1px solid var(--c-soft); border-radius: 0; background: none; box-shadow: none; transform: none; }
+.rs .stake .who { font-size: 16px; color: var(--c-text); min-width: 0; }
+.rs .stake .why { font-size: 15px; color: var(--c-text-2); }
+
+/* ป้ายระดับความเสี่ยง (สี + ข้อความเสมอ) */
+.rs .badge { border-radius: 999px; padding: 0 10px; font-size: var(--fs-meta); font-weight: 600; line-height: 1.8; font-family: var(--f-sans); white-space: nowrap; }
+.rs .badge.risk-high { color: var(--c-invalidated-ink); border-color: #ebcac7; background: var(--c-invalidated-wash); }
+.rs .badge.risk-mid { color: var(--c-weakened-ink); border-color: #e7d5b4; background: var(--c-weakened-wash); }
+.rs .badge.risk-low { color: var(--c-confirmed-ink); border-color: #c7dccf; background: var(--c-confirmed-wash); }
+.rs .badge.cat { color: var(--c-text-2); border-color: var(--c-border); background: var(--c-bg); white-space: normal; }
+.rs .rs-opinion-k { display: inline-block; margin-bottom: var(--sp-3); }
+
+/* ตัวเลขในความเห็น */
+.rs .score-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-5) 0; border: 0; }
+.rs .score-tile { min-width: 0; padding: var(--sp-3) var(--sp-4); border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-bg); }
+.rs .score-tile + .score-tile { border-left: 1px solid var(--c-border); }
+.rs .score-tile:first-child { padding-left: var(--sp-4); }
+.rs .score-tile .label { font-size: var(--fs-small); font-family: var(--f-sans); text-transform: none; letter-spacing: 0; color: var(--c-text-2); line-height: 1.5; }
+.rs .score-tile .value { font-size: 22px; font-weight: 700; color: var(--c-forest); font-family: var(--f-sans); }
+
+.rs-disclaimer { margin: var(--sp-7) 0 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-border); max-width: var(--w-read); font-size: var(--fs-small); line-height: 1.7; color: var(--c-muted); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .rs-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .rs .score-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .rs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs .two, .rs .scenarios { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .rs-hero { padding-bottom: var(--sp-5); }
+  .rs-dek { font-size: 16px; }
+  .rs-sec { padding-top: var(--sp-6); }
+  .rs .md { font-size: 16px; line-height: 1.85; }
+  .rs-stat-v { font-size: 20px; }
+  .rs .card.opinion { padding: var(--sp-4); }
+  .rs-facts dt, .rs-cat, .rs .badge, .rs .src { font-size: 13px; }
+}
