@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * หน้าเครื่องมือ/บัญชี (inbox 2026-11-30-redesign-all-pages ขั้น C ข้อ 6) — ฟังก์ชันเดิมยังใช้ได้หลังรีดีไซน์
+ *   best-price: คำอธิบาย คือ/ไม่ใช่คำสั่งซื้อขาย · การ์ด+ตาราง = จำนวนที่จัดอันดับ · ราคาสด x/N · คะแนนเรียงลด · จำนวนเกณฑ์ตรงคำอธิบาย + น้ำหนักรวม 100% · ศัพท์/วิธีคิดกางได้
  *   watchlist: เพิ่มจากหน้าหุ้น → การ์ดขึ้น → เปิด/ปิดหน้าต่างรายละเอียด (คลิก/Enter/Esc) → เอาออกจากการ์ด → หน้าว่าง
  *
  * ใช้: เปิดเว็บที่ port อื่นที่ไม่ใช่ 3000 แล้ว
@@ -139,8 +140,43 @@ async function testWatchlist() {
   }
 }
 
+// ---------------- best-price ----------------
+async function testBestPrice() {
+  const { ctx, page, status } = await open("/best-price");
+  check(status === 200, "best-price: เปิดได้ (200)");
+  const read = await page.locator(".bp-read").innerText();
+  check(/ไม่ใช่คำแนะนำหรือคำสั่งซื้อขาย/.test(await page.locator(".ut-hero").innerText()), "best-price: หัวหน้าบอกว่าไม่ใช่คำสั่งซื้อขาย");
+  check(/อันดับนี้คือ/.test(read) && /อันดับนี้ไม่ใช่/.test(read), "best-price: มีคำอธิบาย คือ/ไม่ใช่");
+  const cards = await page.locator("#bp-top .rank-card").count();
+  const rows = await page.locator("#bp-rest tbody tr").count();
+  const facts = await page.locator(".ut-facts").innerText();
+  const total = Number((facts.match(/หุ้นที่จัดอันดับ\s*(\d+) ตัว/) || [])[1]);
+  check(cards === Math.min(5, total) && cards + rows === total, `best-price: การ์ด ${cards} + ตาราง ${rows} = จำนวนที่จัดอันดับ ${total}`);
+  const live = facts.match(/ใช้ราคาสด\s*(\d+)\/(\d+)/);
+  check(!!live && Number(live[2]) === total && Number(live[1]) <= total, "best-price: ราคาสด x/N ตัวหารตรงจำนวนที่จัดอันดับ");
+  const scores = [
+    ...(await page.locator("#bp-top .rank-score-v").allInnerTexts()),
+    ...(await page.locator("#bp-rest tbody td.col-now").allInnerTexts()),
+  ].map(Number);
+  check(scores.every((v, i) => i === 0 || scores[i - 1] >= v), "best-price: คะแนนเรียงจากมากไปน้อย");
+  const pcts = (await page.locator(".bp-w-pct").allInnerTexts()).map((t) => parseInt(t, 10));
+  const nCrit = Number((read.match(/จาก (\d+) เกณฑ์/) || [])[1]);
+  check(pcts.length === nCrit && Math.abs(pcts.reduce((a, b) => a + b, 0) - 100) <= 1, `best-price: น้ำหนัก ${pcts.length} เกณฑ์ (คำอธิบายบอก ${nCrit}) รวม ~100% (${pcts.join("+")})`);
+  const term = page.locator("#bp-method .gl-term").first();
+  if (await term.count()) {
+    await term.click();
+    check(await page.locator("#bp-method .gl-def:not([hidden])").first().isVisible(), "best-price: ศัพท์ในเกณฑ์กดเปิดคำอธิบายได้");
+  }
+  await page.locator(".bp-more summary").click();
+  check(await page.locator(".bp-more ul").isVisible(), "best-price: วิธีคิดละเอียดกางได้");
+  const first = await page.locator("#bp-top .rank-id h3 a").first().getAttribute("href");
+  check(/^\/stock\/[A-Z0-9.\-]+$/.test(first ?? ""), "best-price: ลิงก์ไปหน้าหุ้น");
+  await ctx.close();
+}
+
 try {
   if (run("watchlist")) await testWatchlist();
+  if (run("best-price")) await testBestPrice();
 } catch (e) {
   failures.push(redact(String(e?.message ?? e).slice(0, 300)));
 } finally {

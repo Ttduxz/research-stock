@@ -1,24 +1,65 @@
 /* ============================================================
-   หน้า /best-price — คลาส bp-* + ขยายตัวหนังสือจิ๋วของคลาสร่วม เฉพาะในหน้านี้ (scope ด้วย .bp-page)
-   เกณฑ์: เล็กสุด 12px บนจอกว้าง / 13px บนมือถือ (≤640px) — ไม่แตะ globals.css เพราะหน้าอื่นใช้คลาสเดียวกัน
+   หน้า /best-price — หัวแถบ ut- (app/utility.css) + การ์ด/ตารางเดิม (globals .rank-* .stat .fin-tbl) ปรับเข้า token ใหม่
+   scope ด้วย .bp-page ไม่แตะคลาสร่วมของหน้าอื่น · ตัวหนังสือ ≥12px (มือถือ ≥13px)
    ============================================================ */
 
-.bp-status { margin: -12px 0 22px; font-size: 13px; color: var(--text-faint); font-family: var(--font-data); }
-.bp-status a { color: var(--accent); }
+.bp-page .ut-lede b { font-weight: 600; color: var(--c-forest); }
 
-/* น้ำหนักคะแนน: ชื่อเกณฑ์ + วิธีคิดบรรทัดล่าง (เดิมเป็น inline style 12.5px) */
-.bp-w-label { display: block; color: var(--text); }
-.bp-w-how { display: block; font-size: 13px; line-height: 1.65; }
+/* ---------- อันดับนี้คืออะไร / ไม่ใช่ ---------- */
+.bp-read-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.bp-read-grid > div { min-width: 0; padding: var(--sp-4) var(--sp-5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); }
+.bp-read-grid > div:last-child { background: var(--c-soft); border-color: transparent; }
+.bp-read-k { margin: 0 0 4px; font-size: var(--fs-small); font-weight: 700; color: var(--c-green); }
+.bp-read-grid > div:last-child .bp-read-k { color: var(--c-text-2); }
+.bp-read-v { margin: 0; font-size: 15px; line-height: 1.7; color: var(--c-text); }
+.bp-read-v a { color: var(--c-green); font-weight: 600; }
+.bp-warn {
+  margin: var(--sp-4) 0 0; padding: var(--sp-3) var(--sp-4); max-width: 900px;
+  border-left: 3px solid var(--c-weakened); background: var(--c-weakened-wash); border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  font-size: 14px; line-height: 1.7; color: var(--c-text);
+}
+.bp-warn b { color: var(--c-weakened-ink); }
+
+/* ---------- การ์ด 5 อันดับแรก ---------- */
+.bp-cards { display: grid; gap: var(--sp-4); }
+.bp-page .rank-card { margin: 0; padding: var(--sp-5); border-radius: var(--r-md); border: 1px solid var(--c-border); background: var(--c-surface); }
+.bp-page .rank-card:hover { transform: none; box-shadow: 0 4px 14px rgba(23, 43, 36, 0.06); }
+.bp-page .rank-no { color: var(--c-forest); font-family: var(--f-sans); }
+.bp-page .rank-card:first-of-type .rank-no, .bp-page .rank-card:hover .rank-no { color: var(--c-gold); transform: none; }
+.bp-page .rank-id h3 { font-size: 20px; }
+.bp-page .rank-id h3 a { color: var(--c-forest); text-decoration: none; }
+.bp-page .rank-id h3 a:hover { color: var(--c-green); text-decoration: underline; }
+.bp-page .rank-name { font-size: 14px; color: var(--c-text-2); }
+.bp-page .rank-score-v { color: var(--c-forest); font-family: var(--f-sans); }
+.bp-page .rank-rail .stat { background: var(--c-surface); }
+.bp-page .rank-theory a { color: var(--c-green); }
+
+/* ---------- ตาราง ---------- */
+.bp-tbl-wrap { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); }
+.bp-page .rank-tbl { margin: 0; }
+.bp-page .rank-tbl thead th { background: var(--c-bg); color: var(--c-muted); font-weight: 600; }
+.bp-page .rank-tbl td a { color: var(--c-forest); font-weight: 700; }
+.bp-page abbr { text-decoration: underline dotted; cursor: help; }
+
+/* ---------- น้ำหนักคะแนน (แถบยาวตามน้ำหนัก · ป้าย % ทุกแถบ) ---------- */
+.bp-weights { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-6); max-width: 1000px; }
+.bp-weights li { min-width: 0; padding: var(--sp-3) 0; border-top: 1px solid var(--c-border); }
+.bp-w-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.bp-w-label { font-size: 15px; font-weight: 700; color: var(--c-text); }
+.bp-w-pct { font-size: 15px; font-weight: 700; color: var(--c-forest); }
+.bp-w-bar { display: block; height: 6px; margin: 6px 0 var(--sp-2); border-radius: 3px; background: var(--c-soft); overflow: hidden; }
+.bp-w-bar i { display: block; height: 100%; border-radius: 3px; background: var(--c-green-2); }
+.bp-w-how { margin: 0; font-size: 14px; line-height: 1.65; color: var(--c-text-2); }
 
 /* วิธีคิดละเอียด — พับไว้ ส่วนใหญ่ไม่ต้องอ่าน */
-.bp-more { margin: 14px 0 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
-.bp-more summary { cursor: pointer; padding: 12px 18px; font-size: 14.5px; font-weight: 600; color: var(--text-dim); }
-.bp-more summary:hover { color: var(--text); }
-.bp-more[open] summary { border-bottom: 1px solid var(--rule); }
-.bp-more ul { margin: 0; padding: 12px 18px 14px 36px; display: grid; gap: 8px; font-size: 14px; line-height: 1.75; color: var(--text-dim); }
-.bp-more b { color: var(--text); }
+.bp-more { margin: var(--sp-5) 0 0; max-width: 1000px; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--c-surface); }
+.bp-more summary { cursor: pointer; padding: var(--sp-3) var(--sp-5); font-size: 15px; font-weight: 600; color: var(--c-text); }
+.bp-more summary:hover { color: var(--c-green); }
+.bp-more[open] summary { border-bottom: 1px solid var(--c-soft); }
+.bp-more ul { margin: 0; padding: var(--sp-3) var(--sp-5) var(--sp-4) 40px; display: grid; gap: var(--sp-2); font-size: 14px; line-height: 1.75; color: var(--c-text-2); }
+.bp-more b { color: var(--c-text); }
 
-/* ---- ตัวหนังสือจิ๋ว → ≥12px ---- */
+/* ---- ตัวหนังสือจิ๋วของคลาสร่วม → ≥12px ---- */
 .bp-page .stat-k,
 .bp-page .rank-score-l,
 .bp-page .fin-tbl thead th,
@@ -32,6 +73,15 @@
 .bp-page .ladder-price::after { font-size: 12px; letter-spacing: 0.04em; }
 .bp-page .rank-tbl { font-size: 13px; }
 
+/* จอแคบ: ตัวเลขในการ์ดเรียงทีละแถว (2 คอลัมน์บีบบรรทัดอธิบายจนแคบกว่า 200px) */
+@media (max-width: 820px) {
+  body .bp-page .rank-rail { grid-template-columns: minmax(0, 1fr); }
+  .bp-page .rank-rail .stat-k { min-height: 0; }
+}
+@media (max-width: 760px) {
+  .bp-read-grid, .bp-weights { grid-template-columns: minmax(0, 1fr); }
+  .bp-page .rank-card { padding: var(--sp-4); }
+}
 /* ---- มือถือ → ≥13px ---- */
 @media (max-width: 640px) {
   .bp-page .stat-k,
@@ -48,5 +98,4 @@
   .bp-page .rank-sector,
   .bp-page .stat-n,
   .bp-page .rank-tbl { font-size: 13px; }
-  .bp-status { margin-top: -8px; }
 }

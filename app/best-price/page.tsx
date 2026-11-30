@@ -15,6 +15,10 @@ import {
 } from "@/lib/ranking";
 import VerdictBadge from "@/components/VerdictBadge";
 import ScenarioLadder from "@/components/ScenarioLadder";
+import SectionHeader from "@/components/home/SectionHeader";
+import GlossaryText from "@/components/GlossaryText";
+import "../home.css";
+import "../utility.css";
 import "./best-price.css";
 
 export const dynamic = "force-dynamic";
@@ -268,44 +272,105 @@ export default async function BestPricePage() {
     .filter((x): x is string => !!x)
     .sort()
     .pop();
+  const maxWeight = Math.max(...WEIGHTS.map((w) => w.weight));
 
   return (
-    <div className="bp-page">
-      <h1>5 หุ้นที่ราคาน่าสนใจที่สุดตอนนี้</h1>
-      {/* บอกแค่ว่าอันดับนี้คืออะไร วิธีคิดละเอียดอยู่หัวข้อ "คะแนนคิดจากอะไร" ท้ายหน้า */}
-      <p className="subtitle">
-        หุ้นในระบบที่ราคาตอนนี้ยังห่างจากเป้าในรายงานมากที่สุด เมื่อชั่งกับความเสี่ยงแล้ว —
-        เพื่อการศึกษา ไม่ใช่คำแนะนำให้ซื้อหรือขาย
-      </p>
+    <article className="hp ut bp-page">
+      <header className="ut-hero">
+        <p className="hp-eyebrow">จัดอันดับราคา</p>
+        <h1 className="ut-title">หุ้นที่ราคาน่าสนใจที่สุดตอนนี้</h1>
+        <p className="ut-lede">
+          เรียงหุ้นในระบบตามระยะห่างระหว่างราคาตลาดกับเป้าในรายงาน เมื่อชั่งกับความเสี่ยงแล้ว — เป็นการจัดอันดับเพื่อการศึกษา{" "}
+          <b>ไม่ใช่คำแนะนำหรือคำสั่งซื้อขาย</b>
+        </p>
+        {ranked.length > 0 && (
+          <dl className="ut-facts">
+            <div>
+              <dt>หุ้นที่จัดอันดับ</dt>
+              <dd>{ranked.length} ตัว</dd>
+            </div>
+            <div>
+              <dt>ใช้ราคาสด</dt>
+              <dd>
+                {liveCount}/{ranked.length} ตัว
+              </dd>
+            </div>
+            {latestQuoteAt && (
+              <div>
+                <dt>ราคาล่าสุด (เวลาไทย)</dt>
+                <dd>{asOfText(latestQuoteAt)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>บทวิเคราะห์เริ่มเก่า</dt>
+              <dd>
+                {staleCount}/{ranked.length} ตัว
+              </dd>
+            </div>
+          </dl>
+        )}
+      </header>
 
       {ranked.length === 0 ? (
-        <div className="empty-state">ยังจัดอันดับไม่ได้ — ยังไม่มีหุ้นที่วิเคราะห์เสร็จพร้อมเป้าราคา</div>
+        <div className="ut-sec">
+          <div className="ut-empty">
+            <p>ยังจัดอันดับไม่ได้ — ยังไม่มีหุ้นที่วิเคราะห์เสร็จพร้อมเป้าราคา</p>
+          </div>
+        </div>
       ) : (
         <>
-          <p className="bp-status">
-            ราคาสด {liveCount}/{ranked.length} ตัว{latestQuoteAt && <> · ล่าสุด {asOfText(latestQuoteAt)}</>} ·{" "}
-            <a href="#bp-method">คะแนนคิดจากอะไร</a>
-          </p>
-
-          {staleCount > 0 && (
-            <div className="note warn">
-              <b>{staleCount} ตัวราคาขยับจากวันทำรายงานเกิน {(STALE_MOVE_THRESHOLD * 100).toFixed(0)}%</b>{" "}
-              — ติดป้าย &ldquo;บทวิเคราะห์เริ่มเก่า&rdquo; ไว้ ส่วนต่างถึงเป้าที่ดูดีของตัวพวกนี้
-              อาจมาจากเป้าที่ยังไม่ถูกปรับ ไม่ใช่เพราะราคาถูกจริง
+          <section className="ut-sec bp-read" aria-labelledby="bp-read-t">
+            <h2 id="bp-read-t" className="u-sr">
+              อันดับนี้คืออะไร
+            </h2>
+            <div className="bp-read-grid">
+              <div>
+                <p className="bp-read-k">อันดับนี้คือ</p>
+                <p className="bp-read-v">
+                  คะแนนราคา 0–100 จาก {WEIGHTS.length} เกณฑ์ (ราคาสด + เป้า/คะแนน/แผนในรายงาน) ยิ่งสูง = ราคายังห่างจากเป้าและคุ้มเมื่อเทียบความเสี่ยงมากกว่า{" "}
+                  <a href="#bp-method">ดูเกณฑ์</a>
+                </p>
+              </div>
+              <div>
+                <p className="bp-read-k">อันดับนี้ไม่ใช่</p>
+                <p className="bp-read-v">
+                  คำแนะนำให้ซื้อหรือขาย · การประเมินมูลค่าใหม่ — เป้าราคาและคะแนนเป็นค่า ณ วันทำรายงาน สดแค่ราคา
+                </p>
+              </div>
             </div>
-          )}
+            {staleCount > 0 && (
+              <p className="bp-warn" role="note">
+                <b>
+                  {staleCount}/{ranked.length} ตัวราคาขยับจากวันทำรายงานเกิน {(STALE_MOVE_THRESHOLD * 100).toFixed(0)}%
+                </b>{" "}
+                — ติดป้าย &ldquo;บทวิเคราะห์เริ่มเก่า&rdquo; ส่วนต่างถึงเป้าที่ดูดีของตัวพวกนี้อาจมาจากเป้าที่ยังไม่ถูกปรับ ไม่ใช่เพราะราคาถูกจริง
+              </p>
+            )}
+          </section>
 
-          <h2 className="sector-heading">อันดับ 1–{top5.length}</h2>
-          {top5.map((r, i) => (
-            <RankCard key={r.ticker} r={r} rank={i + 1} />
-          ))}
+          <section className="ut-sec" id="bp-top" aria-labelledby="bp-top-t">
+            <SectionHeader
+              id="bp-top-t"
+              eyebrow="5 อันดับแรก"
+              title={`อันดับ 1–${top5.length}`}
+              desc="แถบใต้ตัวเลขแต่ละการ์ด = ราคาอ้างอิงเทียบเป้า bear / base / bull ของรายงาน"
+            />
+            <div className="bp-cards">
+              {top5.map((r, i) => (
+                <RankCard key={r.ticker} r={r} rank={i + 1} />
+              ))}
+            </div>
+          </section>
 
           {rest.length > 0 && (
-            <>
-              <h2 className="sector-heading">
-                อันดับที่เหลือ <span className="sector-count">({rest.length} ตัว)</span>
-              </h2>
-              <div className="tbl-scroll">
+            <section className="ut-sec" id="bp-rest" aria-labelledby="bp-rest-t">
+              <SectionHeader
+                id="bp-rest-t"
+                eyebrow="อันดับที่เหลือ"
+                title={`อันดับ 6–${ranked.length}`}
+                desc={`${rest.length} ตัว · % ใต้ราคา = เทียบราคา ณ วันทำรายงาน · ⚠ = บทวิเคราะห์เริ่มเก่า`}
+              />
+              <div className="tbl-scroll bp-tbl-wrap">
                 <table className="fin-tbl rank-tbl">
                   {/* กำหนด % ตายตัวเอง — ปล่อยให้ table-layout:fixed หารเท่ากันจะบีบ 2 คอลัมน์ท้าย
                       (เนื้อหายาวสุด) จนตัดคำภาษาไทยแหว่งเกินจำเป็น */}
@@ -326,7 +391,9 @@ export default async function BestPricePage() {
                       <th>คะแนน</th>
                       <th>ราคา</th>
                       <th>เป้า</th>
-                      <th>R/R</th>
+                      <th>
+                        <abbr title="reward / risk: upside ฝั่ง bull หารด้วย downside ฝั่ง bear">R/R</abbr>
+                      </th>
                       <th>พื้นฐาน</th>
                       <th>เสี่ยง</th>
                       <th>ไม้/แผน</th>
@@ -368,59 +435,63 @@ export default async function BestPricePage() {
                   </tbody>
                 </table>
               </div>
-            </>
+            </section>
           )}
 
-          <h2 className="sector-heading" id="bp-method">
-            คะแนนคิดจากอะไร
-          </h2>
-          <div className="panel">
-            <div className="kv">
+          <section className="ut-sec" id="bp-method" aria-labelledby="bp-method-t">
+            <SectionHeader
+              id="bp-method-t"
+              eyebrow="วิธีคิดคะแนน"
+              title="คะแนนคิดจากอะไร"
+              desc={`รวม ${WEIGHTS.length} เกณฑ์ตามน้ำหนักด้านล่าง (รวม 100%) — “ราคาดี” ที่นี่หมายถึงราคายังห่างจากเป้าและคุ้มเมื่อเทียบกับความเสี่ยง ไม่ได้แปลว่าควรซื้อ`}
+            />
+            <ol className="bp-weights">
               {WEIGHTS.map((w) => (
-                <div key={w.key}>
-                  <span className="k">
+                <li key={w.key}>
+                  <div className="bp-w-top">
                     <b className="bp-w-label">{w.label}</b>
-                    <span className="bp-w-how">{w.how}</span>
+                    <span className="bp-w-pct">{(w.weight * 100).toFixed(0)}%</span>
+                  </div>
+                  <span className="bp-w-bar" aria-hidden="true">
+                    <i style={{ width: `${(w.weight / maxWeight) * 100}%` }} />
                   </span>
-                  <span className="v">{(w.weight * 100).toFixed(0)}%</span>
-                </div>
+                  <GlossaryText className="bp-w-how" text={w.how} />
+                </li>
               ))}
-            </div>
-            <p className="rank-theory" style={{ marginBottom: 0 }}>
-              &ldquo;ราคาดี&rdquo; ที่นี่หมายถึงราคายังห่างจากเป้าและคุ้มเมื่อเทียบกับความเสี่ยง
-              ไม่ได้แปลว่าควรซื้อ
-            </p>
-          </div>
+            </ol>
 
-          <details className="bp-more">
-            <summary>อ่านวิธีคิดแบบละเอียด</summary>
-            <ul>
-              <li>
-                <b>ราคา</b> — ราคาตลาดจาก Yahoo Finance (ช้ากว่าตลาดได้ราว 2 นาที) ตัวที่ดึงไม่ได้ใช้ราคาวันที่ทำรายงานแทน
-                และเขียนกำกับไว้ในการ์ด
-              </li>
-              <li>
-                <b>สดแค่ราคา</b> — เป้าราคา (ดีสุด/กรณีฐาน/แย่สุด), คะแนนพื้นฐาน, ระดับความเสี่ยง และมุมมอง
-                เป็นค่า ณ วันที่ทำรายงาน จะเปลี่ยนเมื่อหุ้นตัวนั้นถูกวิเคราะห์ใหม่ หน้านี้ไม่ได้ประเมินมูลค่าใหม่
-              </li>
-              <li>
-                <b>ส่วนต่างถึงเป้า</b> — ให้คะแนนเต็มที่ +20% หุ้นที่ราคาร่วงแรงจึงดันคะแนนตัวเองขึ้นไปไม่สุดทาง
-              </li>
-              <li>
-                <b>โซนเข้า (บันไดไม้)</b> — ตอบว่า &ldquo;ราคาไหนคุ้มตามแผนแบ่งซื้อในรายงาน&rdquo; คิดตามสัดส่วนเงินที่แผนวางไว้
-                ไม้แรกที่แบ่งเงินไว้น้อยจึงยังไม่นับว่าคุ้มเต็มที่
-              </li>
-              <li>
-                <b>จังหวะเก็บของ</b> — ตอบว่า &ldquo;ตอนนี้ราคาอยู่ส่วนไหนของการแกว่ง 6 เดือน&rdquo; และเทรนด์ขึ้นหรือลง
-                (ดูจากเส้นค่าเฉลี่ยราคา EMA 50/100/200 วัน) ตัวที่ประวัติราคาไม่พอได้คะแนนกลางๆ
-              </li>
-              <li>
-                ถ้าโซนเข้ากับจังหวะเก็บของตรงกัน (ถึงไม้ที่ลงเงินเยอะ + อยู่ล่างกรอบ) = จังหวะชัด ถ้าขัดกันให้ยึดแผนไม้เป็นหลัก
-              </li>
-            </ul>
-          </details>
+            <details className="bp-more">
+              <summary>อ่านวิธีคิดแบบละเอียด</summary>
+              <ul>
+                <li>
+                  <b>ราคา</b> — ราคาตลาดจาก Yahoo Finance (ช้ากว่าตลาดได้ราว 2 นาที) ตัวที่ดึงไม่ได้ใช้ราคาวันที่ทำรายงานแทน
+                  และเขียนกำกับไว้ในการ์ด
+                </li>
+                <li>
+                  <b>สดแค่ราคา</b> — เป้าราคา (ดีสุด/กรณีฐาน/แย่สุด), คะแนนพื้นฐาน, ระดับความเสี่ยง และมุมมอง
+                  เป็นค่า ณ วันที่ทำรายงาน จะเปลี่ยนเมื่อหุ้นตัวนั้นถูกวิเคราะห์ใหม่ หน้านี้ไม่ได้ประเมินมูลค่าใหม่
+                </li>
+                <li>
+                  <b>ส่วนต่างถึงเป้า</b> — ให้คะแนนเต็มที่ +20% หุ้นที่ราคาร่วงแรงจึงดันคะแนนตัวเองขึ้นไปไม่สุดทาง
+                </li>
+                <li>
+                  <b>โซนเข้า (บันไดไม้)</b> — ตอบว่า &ldquo;ราคาไหนคุ้มตามแผนแบ่งซื้อในรายงาน&rdquo; คิดตามสัดส่วนเงินที่แผนวางไว้
+                  ไม้แรกที่แบ่งเงินไว้น้อยจึงยังไม่นับว่าคุ้มเต็มที่
+                </li>
+                <li>
+                  <b>จังหวะเก็บของ</b> — ตอบว่า &ldquo;ตอนนี้ราคาอยู่ส่วนไหนของการแกว่ง 6 เดือน&rdquo; และเทรนด์ขึ้นหรือลง
+                  (ดูจากเส้นค่าเฉลี่ยราคา EMA 50/100/200 วัน) ตัวที่ประวัติราคาไม่พอได้คะแนนกลางๆ
+                </li>
+                <li>
+                  ถ้าโซนเข้ากับจังหวะเก็บของตรงกัน (ถึงไม้ที่ลงเงินเยอะ + อยู่ล่างกรอบ) = จังหวะชัด ถ้าขัดกันให้ยึดแผนไม้เป็นหลัก
+                </li>
+              </ul>
+            </details>
+          </section>
+
+          <p className="ut-fine">เพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุน · อันดับเปลี่ยนตามราคาตลาดทุกครั้งที่เปิดหน้า</p>
         </>
       )}
-    </div>
+    </article>
   );
 }
