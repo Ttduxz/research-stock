@@ -75,11 +75,13 @@ export default function HintGlossary({ terms, scope }: { terms: HintGlossaryTerm
     const tip = document.createElement("div");
     tip.className = "gl-tip";
     tip.setAttribute("role", "tooltip");
-    document.body.appendChild(tip);
+    // ต่อเข้า body ตอนเปิดครั้งแรกเท่านั้น (หลังผู้ใช้แตะ/ชี้) — ต่อทันทีตอน mount ทำให้ส่วนอื่นของหน้า
+    // ที่ยัง hydrate ไม่เสร็จเจอ node แปลกปลอมท้าย body (React error #418 บน production)
     let current: HTMLElement | null = null;
     const show = (el: HTMLElement) => {
       const d = defs.find((x) => x.term === el.dataset.term);
       if (!d) return;
+      if (!tip.isConnected) document.body.appendChild(tip);
       tip.innerHTML = `<b>${escapeHtml(d.term)}</b> ${d.html}`;
       const r = el.getBoundingClientRect();
       const w = Math.min(340, window.innerWidth - 24);
@@ -98,21 +100,52 @@ export default function HintGlossary({ terms, scope }: { terms: HintGlossaryTerm
       current?.classList.remove("is-on");
       current = null;
     };
-    const onOver = (e: Event) => show(e.currentTarget as HTMLElement);
-    const onClick = (e: Event) => {
-      const el = e.currentTarget as HTMLElement;
-      if (current === el && tip.classList.contains("is-on")) hide();
-      else show(el);
+    // เปิดด้วยการคลิก/แตะ/คีย์บอร์ดได้เสมอ ไม่พึ่ง hover (inbox 2026-11-30-redesign-all-pages):
+    // hover/โฟกัสแค่ "แอบดู" — คลิกบนคำที่แอบดูอยู่ = ปักไว้ (ไม่ปิด) · คลิกซ้ำบนคำที่ปักไว้ = ปิด
+    let pinned = false;
+    const onOver = (e: Event) => {
+      if (pinned) return;
+      show(e.currentTarget as HTMLElement);
+    };
+    const onLeave = () => {
+      if (!pinned) hide();
+    };
+    const toggle = (el: HTMLElement) => {
+      if (current === el && pinned && tip.classList.contains("is-on")) {
+        pinned = false;
+        hide();
+      } else {
+        show(el);
+        pinned = true;
+      }
+    };
+    const onClick = (e: Event) => toggle(e.currentTarget as HTMLElement);
+    const onKey = (e: Event) => {
+      const k = (e as KeyboardEvent).key;
+      if (k === "Enter" || k === " ") {
+        e.preventDefault();
+        toggle(e.currentTarget as HTMLElement);
+      } else if (k === "Escape") {
+        pinned = false;
+        hide();
+      }
     };
     const onDoc = (e: Event) => {
-      if (!(e.target as HTMLElement).closest(".gl, .gl-tip")) hide();
+      if (!(e.target as HTMLElement).closest(".gl, .gl-tip")) {
+        pinned = false;
+        hide();
+      }
     };
     for (const el of marked_) {
       el.addEventListener("mouseenter", onOver);
       el.addEventListener("focus", onOver);
       el.addEventListener("click", onClick);
-      el.addEventListener("mouseleave", hide);
-      el.addEventListener("blur", hide);
+      el.addEventListener("keydown", onKey);
+      el.addEventListener("mouseleave", onLeave);
+      el.addEventListener("blur", () => {
+        pinned = false;
+        hide();
+      });
     }
     document.addEventListener("click", onDoc);
     return () => {

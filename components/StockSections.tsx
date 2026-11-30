@@ -8,7 +8,16 @@ import { useEffect, useRef } from "react";
  * 2) เมนูในหน้า (.sd-toc a[href^="#"]) บอกหัวข้อที่กำลังอ่าน (aria-current) — ไม่มี JS ก็ยังกดลิงก์ได้ตามปกติ
  * เนื้อหาทั้งหมด server render · <details> เปิด/ปิดได้เองโดยไม่ต้องพึ่ง JS
  */
-export default function StockSections({ children, className }: { children: React.ReactNode; className?: string }) {
+export default function StockSections({
+  children,
+  className,
+  toc = ".sd-toc",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  /** selector ของเมนูในหน้า — หน้ารายงาน insight ใช้ ".ins-toc" (app/insights/[slug]) */
+  toc?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,7 +41,7 @@ export default function StockSections({ children, className }: { children: React
   useEffect(() => {
     const root = ref.current;
     if (!root || typeof IntersectionObserver === "undefined") return;
-    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>(".sd-toc a[href^='#']"));
+    const links = Array.from(root.querySelectorAll<HTMLAnchorElement>(`${toc} a[href^='#']`));
     const secs = links
       .map((a) => document.getElementById(a.getAttribute("href")!.slice(1)))
       .filter((x): x is HTMLElement => !!x);
@@ -55,7 +64,7 @@ export default function StockSections({ children, className }: { children: React
     );
     secs.forEach((s) => io.observe(s));
     return () => io.disconnect();
-  }, []);
+  }, [toc]);
 
   return (
     <div className={className} ref={ref}>

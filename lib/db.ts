@@ -488,7 +488,17 @@ export async function getRunBundle(runId: number): Promise<RunBundle> {
  */
 export type HintSummary = Pick<
   Hint,
-  "id" | "slug" | "title" | "dek" | "direction" | "magnitude" | "impact_score" | "discovered_from" | "run_date" | "status"
+  | "id"
+  | "slug"
+  | "title"
+  | "dek"
+  | "direction"
+  | "magnitude"
+  | "impact_score"
+  | "discovered_from"
+  | "run_date"
+  | "status"
+  | "last_checked_on"
 >;
 
 export async function listHints(): Promise<HintSummary[]> {
@@ -497,7 +507,7 @@ export async function listHints(): Promise<HintSummary[]> {
     if (!s?.hints) return [];
     return [...s.hints]
       .sort((a, b) => b.run_date.localeCompare(a.run_date) || b.id - a.id)
-      .map(({ id, slug, title, dek, direction, magnitude, impact_score, discovered_from, run_date, status }) => ({
+      .map(({ id, slug, title, dek, direction, magnitude, impact_score, discovered_from, run_date, status, last_checked_on }) => ({
         id,
         slug,
         title,
@@ -508,11 +518,12 @@ export async function listHints(): Promise<HintSummary[]> {
         discovered_from,
         run_date,
         status: status ?? "active",
+        last_checked_on: last_checked_on ?? null,
       }));
   }
   const rs = await getDb().execute(
     `SELECT id, slug, title, dek, direction, magnitude, impact_score, discovered_from, run_date,
-            COALESCE(status, 'active') AS status
+            COALESCE(status, 'active') AS status, last_checked_on
      FROM hints ORDER BY run_date DESC, id DESC`
   );
   return plainRows<HintSummary>(rs);

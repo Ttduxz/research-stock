@@ -2724,6 +2724,9 @@ html:has(.wc-dialog[open]) { overflow: hidden; }
 .hv-mark.k-threshold i { border-radius: 1px; width: 3px; height: 22px; left: -1.5px; top: -11px; background: var(--yellow); border: none; }
 .hv-mark-l { position: absolute; left: 0; bottom: 14px; transform: translateX(-50%); white-space: nowrap; text-align: center; font-size: 11.5px; color: var(--text-dim); line-height: 1.3; }
 .hv-mark-l.is-below { bottom: auto; top: 14px; }
+.hv-mark-l[data-edge="start"] { transform: translateX(-12px); text-align: left; }
+.hv-mark-l[data-edge="end"] { transform: translateX(calc(-100% + 12px)); text-align: right; }
+.hv-zone[data-edge="end"] span { left: auto; right: 4px; text-align: right; }
 .hv-mark-l b { display: block; font-family: var(--font-data); font-size: 13px; color: var(--text); }
 .hv-mark.k-now .hv-mark-l b { color: var(--red); }
 .hv-scale-axis { display: flex; justify-content: space-between; margin-top: 30px; font-size: 11.5px; color: var(--text-faint); font-family: var(--font-data); }

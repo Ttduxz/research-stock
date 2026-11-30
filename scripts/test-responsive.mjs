@@ -46,10 +46,14 @@ const PAGES = {
   "/": { name: "home", sections: ["header.gn", ".hp-hero", "#read", "#record", "#stocks", "#insights", "#updates", "#how"] },
   "/stocks": { name: "stocks", sections: ["header.gn", ".xs-hero", ".xs-tools", ".xs-chips", ".xs-table"] },
   "/track-record": { name: "track-record", sections: ["header.gn", ".rec-hero", ".rec-toc", "#summary", "#method", "#weekly", "#industry", "#misses", "#claims"] },
+  "/insights": { name: "insights", sections: ["header.gn", ".ins-hero", ".ins-tools", ".ins-chips", ".ins-grid"] },
 };
 // หน้าหุ้น (/stock/NVDA, /stock/AAPL?run=3 …) — brief PAGE 3 · ชื่อภาพ stock-<ticker>-<กว้าง>.png
 const STOCK = PAGE.match(/^\/stock\/([A-Za-z0-9.\-]+)/);
 if (STOCK) PAGES[PAGE] = { name: `stock-${STOCK[1].toLowerCase()}`, sections: ["header.gn", ".sd-hero", ".sd-toc", "#summary", "#company", "#raw"] };
+// รายงาน insight (/insights/<slug>) — brief PAGE 6 · ชื่อภาพ insight-<slug>-<กว้าง>.png
+const INSIGHT = PAGE.match(/^\/insights\/([a-z0-9-]+)/);
+if (INSIGHT) PAGES[PAGE] = { name: `insight-${INSIGHT[1]}`, sections: ["header.gn", ".ins-dhero", ".ins-toc", "#report", "#hint-content"] };
 const PAGE_CFG = PAGES[PAGE] ?? { name: PAGE.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "page", sections: ["header.gn", "main.container"] };
 
 /** PRNG แบบมี seed (mulberry32) — ค่าสุ่มเดิมทุกครั้งที่ใช้ seed เดิม */
@@ -129,7 +133,8 @@ function auditPage() {
     const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6;
     const pad = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0);
     const oneLine = b.height - pad <= lh * 1.5;
-    if (cs.display !== "inline" && !oneLine && (el.textContent || "").trim().length >= 30 && b.width < 200) out.narrow.push(`${label(el)} w=${Math.round(b.width)}`);
+    // ป้ายในภาพประกอบ (.hv — ป้ายเครื่องหมายบนสเกล ค่า 1 บรรทัด + ชื่อ 1 บรรทัด) ไม่ใช่คอลัมน์ข้อความ — ไม่นับ
+    if (cs.display !== "inline" && !oneLine && !el.closest(".hv") && (el.textContent || "").trim().length >= 30 && b.width < 200) out.narrow.push(`${label(el)} w=${Math.round(b.width)}`);
   }
   return out;
 }

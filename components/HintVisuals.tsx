@@ -22,7 +22,7 @@ import type {
 export default function HintVisualFigure({ visual }: { visual: HintVisual }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -12% 0px" });
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionSafe();
   const go = inView || !!reduced;
 
   return (
@@ -59,6 +59,18 @@ function Inline({ md, className }: { md: string; className?: string }) {
 
 /* ---------- utils ---------- */
 
+/**
+ * useReducedMotion ของ motion อ่าน matchMedia ทันทีตั้งแต่ render แรกฝั่ง browser (server ได้ null)
+ * ผู้ใช้ที่ตั้ง "ลดการเคลื่อนไหว" จึงได้ตัวเลข/ข้อความไม่ตรงกับ HTML จาก server → React #418
+ * ตัวนี้คืน false จน mount เสร็จ แล้วค่อยใช้ค่าจริง (ภาพยังเคารพ prefers-reduced-motion เหมือนเดิม)
+ */
+function useReducedMotionSafe() {
+  const reduced = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  return mounted && !!reduced;
+}
+
 const EASE = [0.22, 0.61, 0.36, 1] as const;
 
 function fmtNum(n: number) {
@@ -69,7 +81,7 @@ function fmtNum(n: number) {
 
 /** นับเลขขึ้นจาก 0 → target เมื่อ go เป็นจริง (ease-out) — คืนค่าปัจจุบัน */
 function useCountUp(target: number, go: boolean, delay = 0, duration = 900) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionSafe();
   const [v, setV] = useState(reduced ? target : 0);
   useEffect(() => {
     if (!go) return;
@@ -240,9 +252,10 @@ function Compare({ v, go }: { v: HintVisualCompare; go: boolean }) {
                   animate={go ? { opacity: 1, y: 0 } : { opacity: 0, y: 4 }}
                   transition={{ delay: d0 + 1.25 }}
                 >
-                  {up ? "+" : ""}
+                  {/* ข้อความว่าง ("") ทำให้ hydrate ไม่ตรงกับ HTML จาก server (React #418) — ใช้ null แทน */}
+                  {up ? "+" : null}
                   {fmtNum(delta)}
-                  {it.before !== 0 && <small> ({pct > 0 ? "+" : ""}{pct.toFixed(0)}%)</small>}
+                  {it.before !== 0 && <small> ({pct > 0 ? "+" : null}{pct.toFixed(0)}%)</small>}
                 </motion.span>
               </div>
             </div>
@@ -262,7 +275,7 @@ const PAD_X = 16;
 const PAD_Y = 44; // เผื่อป้ายบนลูกศรที่ยกขึ้นเหนือแถวบนสุด / ลงใต้แถวล่างสุด (ป้ายสูง 20 + ระยะ 12 จากขอบกล่อง)
 
 function Flow({ v, go }: { v: HintVisualFlow; go: boolean }) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotionSafe();
   // บีบ col/row ที่ agent ให้มาเป็นลำดับต่อเนื่อง (ถ้าใช้แค่ row 2-3 ก็ไม่ต้องเว้นแถว 1 ว่างไว้)
   const colIdx = [...new Set(v.nodes.map((n) => n.col))].sort((a, b) => a - b);
   const rowIdx = [...new Set(v.nodes.map((n) => n.row))].sort((a, b) => a - b);
@@ -565,7 +578,13 @@ function Scale({ v, go }: { v: HintVisualScale; go: boolean }) {
       <div className="hv-scale" role="img" aria-label={sorted.map((m) => `${m.label} ${m.value}`).join(", ")}>
         <div className="hv-scale-track">
           {v.zones?.map((z, i) => (
-            <div key={i} className={`hv-zone t-${z.tone ?? "warn"}`} style={{ left: `${at(z.from)}%`, width: `${at(z.to) - at(z.from)}%` }}>
+            <div
+              key={i}
+              className={`hv-zone t-${z.tone ?? "warn"}`}
+              // ป้ายของโซนครึ่งขวายึดขอบขวาของโซน — ไม่ยื่นเลยขอบภาพบนจอแคบ
+              data-edge={(at(z.from) + at(z.to)) / 2 > 50 ? "end" : undefined}
+              style={{ left: `${at(z.from)}%`, width: `${at(z.to) - at(z.from)}%` }}
+            >
               <span>{z.label}</span>
             </div>
           ))}
@@ -588,10 +607,14 @@ function Scale({ v, go }: { v: HintVisualScale; go: boolean }) {
               transition={{ duration: 0.45, delay: 0.3 + i * 0.3, ease: EASE }}
             >
               <i />
-              <span className={`hv-mark-l ${i % 2 ? "is-below" : ""}`}>
+              {/* ป้ายของจุดที่อยู่ใกล้ขอบสเกล ชิดด้านในแทนการวางกึ่งกลาง (กันยื่นเลยขอบจอ) */}
+              <span
+                className={`hv-mark-l ${i % 2 ? "is-below" : ""}`}
+                data-edge={at(m.value) < 20 ? "start" : at(m.value) > 80 ? "end" : undefined}
+              >
                 <b>
                   {m.kind === "now" ? <CountText value={m.value} go={go} delay={300 + i * 300} /> : fmtNum(m.value)}
-                  {v.unit ? ` ${v.unit}` : ""}
+                  {v.unit ? ` ${v.unit}` : null}
                 </b>
                 {m.label}
               </span>
