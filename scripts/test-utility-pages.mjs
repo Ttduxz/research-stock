@@ -3,6 +3,8 @@
  * หน้าเครื่องมือ/บัญชี (inbox 2026-11-30-redesign-all-pages ขั้น C ข้อ 6) — ฟังก์ชันเดิมยังใช้ได้หลังรีดีไซน์
  *   best-price: คำอธิบาย คือ/ไม่ใช่คำสั่งซื้อขาย · การ์ด+ตาราง = จำนวนที่จัดอันดับ · ราคาสด x/N · คะแนนเรียงลด · จำนวนเกณฑ์ตรงคำอธิบาย + น้ำหนักรวม 100% · ศัพท์/วิธีคิดกางได้
  *   request: ?ticker= เติมฟอร์ม · ตัวเลขมีตัวหาร · ส่ง ticker ผิดรูปแบบ/มีในระบบแล้ว ได้ข้อความตอบ (ไม่เขียน DB)
+ *   connect: ที่อยู่ /api/mcp + ปุ่มคัดลอก · ศัพท์ MCP · วิธีต่อ 5 แอปกางได้ · จำนวนการเชื่อมต่อ = รายการ · 8 tools · ฟอร์ม key (ไม่กดส่ง)
+ *   donate: QR PromptPay จัตุรัส ≥180px · วิธีโอน 3 ขั้น · ข้อความ "ไม่มีผลต่อเนื้อหา"
  *   watchlist: เพิ่มจากหน้าหุ้น → การ์ดขึ้น → เปิด/ปิดหน้าต่างรายละเอียด (คลิก/Enter/Esc) → เอาออกจากการ์ด → หน้าว่าง
  *
  * ใช้: เปิดเว็บที่ port อื่นที่ไม่ใช่ 3000 แล้ว
@@ -198,7 +200,53 @@ async function testRequest() {
   check((await countTest("stock_requests")) === before, "request: ไม่มีแถวใหม่ใน DB");
 }
 
+// ---------------- connect (ไม่กดสร้าง key / ไม่ถอนสิทธิ์ — ตรวจแค่ UI · OAuth/MCP endpoint ไม่ถูกแตะ) ----------------
+async function testConnect() {
+  const { ctx, page, status } = await open("/connect");
+  check(status === 200, "connect: เปิดได้ (200)");
+  const url = await page.locator("#cn-steps .copy-field code").first().innerText();
+  check(/^https?:\/\/[^/]+\/api\/mcp$/.test(url.trim()), "connect: ขั้น 1 มีที่อยู่ MCP (/api/mcp)");
+  check((await page.locator("#cn-steps .copy-field button").count()) >= 1, "connect: มีปุ่มคัดลอก");
+  const term = page.locator(".ut-hero .gl-term", { hasText: "MCP" });
+  await term.click();
+  check(/Model Context Protocol/.test(await page.locator(".ut-hero .gl-def").innerText()), "connect: ศัพท์ MCP กดดูคำอธิบายได้");
+  const apps = page.locator(".cn2-apps details");
+  check((await apps.count()) === 5, "connect: วิธีต่อ 5 แอป");
+  await apps.nth(1).locator("summary").click();
+  check((await apps.nth(1).getAttribute("open")) !== null, "connect: กางวิธีต่อ ChatGPT ได้");
+  const facts = await page.locator(".ut-facts").innerText();
+  const n = Number((facts.match(/การเชื่อมต่อของคุณ\s*(\d+) รายการ/) || [])[1]);
+  const listed = await page.locator("#cn-mine .cn2-conns li").count();
+  check(n === listed, `connect: จำนวนการเชื่อมต่อบนหัว (${n}) = รายการ (${listed})`);
+  check(/API key ส่วนตัว\s*\d+\/\d+ อัน/.test(facts), "connect: API key แสดง x/N");
+  const more = page.locator("#cn-more details");
+  await more.nth(0).locator("summary").click();
+  check((await page.locator(".cn2-tools li").count()) === 8, "connect: รายการสิ่งที่ AI ทำได้ 8 แถว");
+  await more.nth(1).locator("summary").click();
+  check(await page.locator(".cn2-keyform input[name=label]").isVisible(), "connect: ฟอร์มสร้าง key แสดง (ไม่กดส่ง)");
+  await ctx.close();
+}
+
+// ---------------- donate ----------------
+async function testDonate() {
+  const { ctx, page, status } = await open("/donate");
+  check(status === 200, "donate: เปิดได้ (200)");
+  const qr = page.locator("#dn-qr .donate-qr svg");
+  const missing = await page.locator("#dn-qr .donate-qr-missing").count();
+  check((await qr.count()) === 1 || missing === 1, "donate: มี QR PromptPay (หรือแจ้งว่ายังไม่ตั้งค่า)");
+  if (await qr.count()) {
+    const box = await qr.boundingBox();
+    check(!!box && box.width >= 180 && Math.abs(box.width - box.height) < 2, `donate: QR สี่เหลี่ยมจัตุรัส ≥180px (${Math.round(box?.width ?? 0)}px)`);
+    check(/PromptPay/.test(await page.locator("#dn-qr").innerText()), "donate: ป้าย PromptPay + ผู้รับ");
+  }
+  check((await page.locator("#dn-how .ut-steps li").count()) === 3, "donate: วิธีโอน 3 ขั้น");
+  check(/ไม่มีผลต่อเนื้อหา/.test(await page.locator("main").innerText()), "donate: บอกว่าการสนับสนุนไม่มีผลต่อเนื้อหา");
+  await ctx.close();
+}
+
 try {
+  if (run("connect")) await testConnect();
+  if (run("donate")) await testDonate();
   if (run("watchlist")) await testWatchlist();
   if (run("best-price")) await testBestPrice();
   if (run("request")) await testRequest();
