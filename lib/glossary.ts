@@ -38,6 +38,8 @@ export const GLOSSARY: GlossaryEntry[] = [
   { term: "tariff", pattern: W("tariffs?", "i"), meaning: "ภาษีนำเข้าสินค้า" },
   { term: "gridlock", pattern: W("gridlock", "i"), meaning: "ภาวะที่ประธานาธิบดีกับสภามาจากคนละขั้ว ทำให้ออกกฎหมายใหม่ได้ยาก" },
   { term: "valuation", pattern: W("valuations?", "i"), meaning: "การประเมินว่าราคาหุ้นแพงหรือถูกเมื่อเทียบกับกำไร ยอดขาย หรือสินทรัพย์" },
+  // ศัพท์ในหน้าวิธีวิจัย (/methodology)
+  { term: "momentum", pattern: W("momentum", "i"), meaning: "แรงส่งในช่วงล่าสุด เช่น ทิศทางของราคาหรือผลประกอบการว่ากำลังเร่งขึ้นหรือชะลอลง" },
 ];
 
 export interface GlossaryHit {

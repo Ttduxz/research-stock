@@ -203,6 +203,32 @@ try {
   if (D.lastReport && D.lastReview && D.lastReport !== D.lastReview)
     check((H.updates ?? "").includes(`รายงานฉบับล่าสุดออก ${fmtDate(D.lastReport)}`), "ส่วนรอบทบทวนไม่ได้บอกวันรายงานแยก");
 
+  // ---------- /methodology: ตัวอย่างการคำนวณ "ใน 10" ใช้ตัวเลขชุดเดียวกับ DB ----------
+  const rm = await page.goto(BASE + withTok("/methodology"), { waitUntil: "networkidle", timeout: 180000 });
+  if (!rm || rm.status() >= 400) throw new Error(`/methodology ตอบ ${rm && rm.status()}`);
+  const M = await page.evaluate(() => {
+    const ex = document.querySelector("#mt-example");
+    const v = {};
+    for (const b of ex?.querySelectorAll("b[data-k]") ?? []) v[b.dataset.k] = b.textContent.trim();
+    return { found: !!ex, v, cap: ex?.querySelector("figcaption")?.textContent.trim() ?? "", facts: document.querySelector(".mt-facts")?.textContent ?? "" };
+  });
+  console.log(`/methodology ตัวอย่าง: ${JSON.stringify(M.v)}`);
+  check(M.found, "/methodology ไม่มีตัวอย่างการคำนวณ (#mt-example)");
+  eq("/methodology ยืนยัน", num(M.v.confirmed), t.confirmed);
+  eq("/methodology อ่อนลง", num(M.v.weakened), t.weakened);
+  eq("/methodology ถูกหักล้าง", num(M.v.broken), t.broken);
+  eq("/methodology รู้ผลแล้ว", num(M.v.resolved), t.resolved);
+  eq("/methodology รอผล", num(M.v.pending), t.pending);
+  eq("/methodology ทั้งหมด", num(M.v.total), t.total);
+  check(num(M.v.confirmed) + num(M.v.weakened) + num(M.v.broken) === num(M.v.resolved), "/methodology บนหน้า: ยืนยัน+อ่อนลง+หักล้าง ≠ รู้ผล");
+  check(num(M.v.resolved) + num(M.v.pending) === num(M.v.total), "/methodology บนหน้า: รู้ผล+รอผล ≠ ทั้งหมด");
+  if (t.resolved > 0) {
+    eq("/methodology อัตรายืนยัน", M.v.pct, `${Math.round((t.confirmed / t.resolved) * 100)}%`);
+    if (M.v.out10) eq("/methodology X ใน 10", M.v.out10, `${Math.round((t.confirmed / t.resolved) * 10)} ใน 10`);
+  }
+  check(M.cap.includes(`ณ รอบทบทวน ${fmtDate(D.thesisAsOf)}`), `/methodology "ณ รอบทบทวน" ไม่ตรง ${fmtDate(D.thesisAsOf)}`);
+  check(M.facts.includes(fmtDate(D.thesisAsOf)), "/methodology ป้ายรอบทบทวนล่าสุดไม่ตรง DB");
+
   await browser.close();
 } catch (e) {
   console.error(redact(`ตั้งค่า/เชื่อมต่อไม่ได้: ${e?.message ?? e}`));
