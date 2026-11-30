@@ -997,3 +997,95 @@ export async function getTrackRecordDetails(ids: number[]): Promise<TrackRecordD
   const byId = new Map(rows.map((r) => [Number(r.id), r]));
   return want.map((id) => byId.get(id)).filter((r): r is TrackRecordDetailRow => !!r);
 }
+
+/** ข้อความย่อของการ์ด (ไม่ใช่ข้อความเต็ม) — /track-record ส่งแค่นี้มากับหน้า รายละเอียดเต็มโหลดเมื่อกดเปิด (/api/track-record/[id]) */
+export interface TrackRecordPreview {
+  id: number;
+  /** สิ่งที่เคยเชื่อ: if_md ถ้ามี ไม่งั้นข้อความเดิมของ claim (ตัดที่ PREVIEW_CHARS ตัวอักษร) */
+  believed: string;
+  /** เหตุผลของผลตรวจ: because_md ถ้ามี ไม่งั้นเหตุผลของ reviewer (ตัดเหมือนกัน) */
+  reason: string | null;
+}
+
+const PREVIEW_CHARS = 280;
+
+export async function getTrackRecordPreviews(ids: number[]): Promise<TrackRecordPreview[]> {
+  const want = [...new Set(ids.filter((n) => Number.isInteger(n)))];
+  if (want.length === 0) return [];
+  let rows: TrackRecordPreview[];
+  if (useSnapshot) {
+    const s = await loadSnapshot();
+    const set = new Set(want);
+    rows = (s?.thesis_checks ?? [])
+      .filter((c) => set.has(c.id))
+      .map((c) => ({
+        id: c.id,
+        believed: (c.if_md || c.claim || "").slice(0, PREVIEW_CHARS),
+        reason: (c.because_md || c.evidence_md || "").slice(0, PREVIEW_CHARS) || null,
+      }));
+  } else {
+    rows = [];
+    for (let i = 0; i < want.length; i += 200) {
+      const chunk = want.slice(i, i + 200);
+      const rs = await getDb().execute({
+        sql: `
+          SELECT c.id,
+                 substr(COALESCE(NULLIF(c.if_md, ''), c.claim), 1, ${PREVIEW_CHARS}) AS believed,
+                 substr(COALESCE(NULLIF(c.because_md, ''), c.evidence_md), 1, ${PREVIEW_CHARS}) AS reason
+          FROM thesis_checks c WHERE c.id IN (${chunk.map(() => "?").join(",")})`,
+        args: chunk,
+      });
+      rows.push(...plainRows<TrackRecordPreview>(rs));
+    }
+  }
+  const byId = new Map(rows.map((r) => [Number(r.id), r]));
+  return want.map((id) => byId.get(id)).filter((r): r is TrackRecordPreview => !!r);
+}
+
+/**
+ * ทุกผลตัดสิน (ทุกรอบ ไม่ใช่แค่ล่าสุด) แบบไม่มีข้อความ — ใช้คิดผลสะสม "ณ สิ้นแต่ละสัปดาห์" ในหน้า /track-record
+ * claim_key = ลำดับของ (ticker + claim ที่ยุบช่องว่าง) — กฎเดียวกับ listTrackRecordSlim จึงเทียบกันได้
+ * เรียง review_date → review_id ขึ้น แล้ว id ลง: ไล่ทับตามลำดับนี้ แถวสุดท้ายของแต่ละ key = ผลล่าสุดตามกฎเดิม
+ * (review_date DESC, review_id DESC, id ASC) — ณ สัปดาห์สุดท้ายต้องได้ตัวเลขเท่ากับ listTrackRecordSlim ทุกตัว
+ */
+export interface TrackRecordHistoryRow {
+  claim_key: number;
+  ticker: string;
+  claim_type: string;
+  status: string;
+  review_id: number;
+  review_date: string;
+}
+
+export async function listTrackRecordHistory(): Promise<TrackRecordHistoryRow[]> {
+  if (useSnapshot) {
+    const s = await loadSnapshot();
+    if (!s?.thesis_checks || !s.reviews) return [];
+    const reviewDate = new Map(s.reviews.map((r) => [r.id, r.review_date]));
+    const keys = new Map<string, number>();
+    const rows = s.thesis_checks.map((c) => {
+      const k = `${c.ticker}|${c.claim.replace(/\s+/g, " ").trim()}`;
+      if (!keys.has(k)) keys.set(k, keys.size + 1);
+      return {
+        claim_key: keys.get(k)!,
+        ticker: c.ticker,
+        claim_type: c.claim_type,
+        status: c.status,
+        review_id: c.review_id,
+        review_date: reviewDate.get(c.review_id) ?? "",
+        id: c.id,
+      };
+    });
+    rows.sort(
+      (a, b) => a.review_date.localeCompare(b.review_date) || a.review_id - b.review_id || b.id - a.id
+    );
+    return rows.map(({ id: _id, ...r }) => r);
+  }
+  const rs = await getDb().execute(`
+    SELECT DENSE_RANK() OVER (ORDER BY c.ticker, ${CLAIM_KEY_SQL}) AS claim_key,
+           c.ticker, c.claim_type, c.status, c.review_id, rv.review_date
+    FROM thesis_checks c JOIN reviews rv ON rv.id = c.review_id
+    ORDER BY rv.review_date ASC, c.review_id ASC, c.id DESC
+  `);
+  return plainRows<TrackRecordHistoryRow>(rs);
+}

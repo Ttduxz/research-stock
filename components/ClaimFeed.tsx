@@ -58,28 +58,28 @@ export default function ClaimFeed({
   const to = Math.min(total, page * pageSize);
 
   return (
-    <div className="tr2-feed">
-      <div className="tr2-filters">
-        <nav className="tr2-chips" aria-label="กรองตามผลตรวจ">
+    <div className="rec-feed">
+      <div className="rec-filters">
+        <nav className="rec-chips" aria-label="กรองตามผลตรวจ">
           {tabs.map((t) => (
             <Link
               key={t.key}
               href={feedHref(t.key, stock)}
               scroll={false}
-              className={`tr2-chip${t.key === tab ? " on" : ""}`}
+              className={`rec-chip${t.key === tab ? " on" : ""}`}
               aria-current={t.key === tab ? "true" : undefined}
               data-tone={t.tone}
             >
-              {t.tone && <span className="tr2-dot" aria-hidden="true" />}
+              {t.tone && <span className="rec-dot" data-tone={t.tone} aria-hidden="true" />}
               {t.label}
               <b>{counts.get(t.key) ?? 0}</b>
             </Link>
           ))}
         </nav>
-        <form className="tr2-stock-pick" action="/track-record#claims" method="get">
+        <form className="rec-stock-pick" action="/track-record#claims" method="get">
           {tab !== ALL_TAB && <input type="hidden" name="tab" value={tab} />}
-          <label htmlFor="tr2-stock">หุ้น</label>
-          <AutoSubmitSelect id="tr2-stock" name="stock" defaultValue={stock}>
+          <label htmlFor="rec-stock">บริษัท</label>
+          <AutoSubmitSelect id="rec-stock" name="stock" defaultValue={stock}>
             <option value={ALL_STOCKS}>ทุกตัว ({tickers.length} บริษัท)</option>
             {tickers.map(([t, n]) => (
               <option key={t} value={t}>
@@ -88,7 +88,7 @@ export default function ClaimFeed({
             ))}
           </AutoSubmitSelect>
           <noscript>
-            <button type="submit" className="tr2-more-btn">
+            <button type="submit" className="rec-more-btn">
               ดู
             </button>
           </noscript>
@@ -96,22 +96,22 @@ export default function ClaimFeed({
       </div>
 
       {total === 0 ? (
-        <p className="tr2-empty">ไม่มีข้อในหมวดนี้</p>
+        <p className="rec-empty">ไม่มีข้อในหมวดนี้</p>
       ) : (
         <>
-          <div className="tr2-grid">{children}</div>
-          <nav className="tr2-more" aria-label="หน้าของรายการ">
+          <div className="rec-grid">{children}</div>
+          <nav className="rec-more" aria-label="หน้าของรายการ">
             <span>
               แสดง {from.toLocaleString()}–{to.toLocaleString()} จาก {total.toLocaleString()} ข้อ
               {pages > 1 && ` · หน้า ${page} / ${pages}`}
             </span>
             {page > 1 && (
-              <Link className="tr2-more-btn" href={feedHref(tab, stock, page - 1)} rel="prev">
+              <Link className="rec-more-btn" href={feedHref(tab, stock, page - 1)} rel="prev">
                 ← ก่อนหน้า
               </Link>
             )}
             {page < pages && (
-              <Link className="tr2-more-btn" href={feedHref(tab, stock, page + 1)} rel="next">
+              <Link className="rec-more-btn" href={feedHref(tab, stock, page + 1)} rel="next">
                 ถัดไป {Math.min(pageSize, total - to)} ข้อ →
               </Link>
             )}

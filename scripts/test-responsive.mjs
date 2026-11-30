@@ -45,6 +45,7 @@ const PAGE = opt("path", "/");
 const PAGES = {
   "/": { name: "home", sections: ["header.gn", ".hp-hero", "#read", "#record", "#stocks", "#insights", "#updates", "#how"] },
   "/stocks": { name: "stocks", sections: ["header.gn", ".xs-hero", ".xs-tools", ".xs-chips", ".xs-table"] },
+  "/track-record": { name: "track-record", sections: ["header.gn", ".rec-hero", ".rec-toc", "#summary", "#method", "#weekly", "#industry", "#misses", "#claims"] },
 };
 // หน้าหุ้น (/stock/NVDA, /stock/AAPL?run=3 …) — brief PAGE 3 · ชื่อภาพ stock-<ticker>-<กว้าง>.png
 const STOCK = PAGE.match(/^\/stock\/([A-Za-z0-9.\-]+)/);

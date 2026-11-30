@@ -46,3 +46,7 @@ export const listTrackRecordRows = db.listTrackRecordRows;
 export const listTrackRecordSlim = unstable_cache(db.listTrackRecordSlim, ["db:listTrackRecordSlim"], opts);
 /** ข้อความเต็มเฉพาะข้อที่หน้านั้นแสดงจริง (≤ ~100 ข้อต่อหน้า) — ไม่ cache: key ต่างกันทุกหน้า/ตัวกรอง */
 export const getTrackRecordDetails = db.getTrackRecordDetails;
+/** ข้อความย่อของการ์ดใน /track-record — ไม่ cache เหตุผลเดียวกับ getTrackRecordDetails */
+export const getTrackRecordPreviews = db.getTrackRecordPreviews;
+/** ทุกผลตัดสินแบบไม่มีข้อความ (~3 พันแถว ≈ 200KB) สำหรับผลสะสมรายสัปดาห์ — ต่ำกว่าเพดาน 2MB จึง cache ได้ */
+export const listTrackRecordHistory = unstable_cache(db.listTrackRecordHistory, ["db:listTrackRecordHistory"], opts);
