@@ -1,0 +1,13 @@
+/* /admin/* (เฉพาะ ADMIN_EMAILS — middleware + ตรวจซ้ำในหน้า) — ใช้ token/หัวแถบชุดใหม่ ไม่ออกแบบลึก
+   ตาราง .log-table เดิม (globals.css) ปรับสีเข้า token · ตารางกว้างเลื่อนในกล่องตัวเอง ไม่ดันทั้งหน้าล้น */
+
+.hp .adm-h2 { margin: 0 0 var(--sp-3); font-size: 20px; }
+.adm .ut-lede code { font-size: 15px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--c-soft); }
+.adm-table { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); }
+.adm .log-table { font-size: 14px; }
+.adm .log-table th { background: var(--c-bg); color: var(--c-muted); font-weight: 600; text-align: left; }
+.adm .log-table th, .adm .log-table td { border-bottom-color: var(--c-soft); }
+.adm .log-table tr:last-child td { border-bottom: 0; }
+.adm .log-table a { color: var(--c-green); }
+.adm .log-dim, .adm .log-path { font-size: var(--fs-meta); color: var(--c-muted); }
+.adm .req-ticker { font-weight: 700; color: var(--c-forest); }

@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { isAdmin } from "@/lib/admin";
 import { listAccessSummary, listRecentAccess } from "@/lib/access-log";
+import "../../home.css";
+import "../../utility.css";
+import "../admin.css";
 
 export const dynamic = "force-dynamic";
 
@@ -23,14 +26,29 @@ export default async function AccessLogsPage({ searchParams }: { searchParams: P
   const [summary, recent] = await Promise.all([listAccessSummary(), listRecentAccess(300, email)]);
 
   return (
-    <div className="admin-logs">
-      <h1>Log การเข้าใช้งาน</h1>
-      <p className="login-sub">
-        ผู้ใช้ทั้งหมด {summary.length} คน · เวลาแสดงเป็นเวลาไทย
-      </p>
+    <article className="hp ut adm admin-logs">
+      <header className="ut-hero">
+        <p className="hp-eyebrow">ผู้ดูแลระบบ</p>
+        <h1 className="ut-title">Log การเข้าใช้งาน</h1>
+        <dl className="ut-facts">
+          <div>
+            <dt>ผู้ใช้ทั้งหมด</dt>
+            <dd>{summary.length} คน</dd>
+          </div>
+          <div>
+            <dt>กิจกรรมล่าสุดที่แสดง</dt>
+            <dd>{recent.length} รายการ</dd>
+          </div>
+          <div>
+            <dt>เวลา</dt>
+            <dd>เวลาไทย</dd>
+          </div>
+        </dl>
+      </header>
 
-      <h2>สรุปรายคน</h2>
-      <div className="table-scroll">
+      <section className="ut-sec" aria-labelledby="adm-sum">
+      <h2 id="adm-sum" className="hp-h2 adm-h2">สรุปรายคน</h2>
+      <div className="table-scroll adm-table">
         <table className="log-table">
           <thead>
             <tr>
@@ -63,10 +81,13 @@ export default async function AccessLogsPage({ searchParams }: { searchParams: P
         </table>
       </div>
 
-      <h2>
+      </section>
+
+      <section className="ut-sec" aria-labelledby="adm-recent">
+      <h2 id="adm-recent" className="hp-h2 adm-h2">
         กิจกรรมล่าสุด {email && <>ของ {email} · <Link href="/admin/logs">ดูทุกคน</Link></>}
       </h2>
-      <div className="table-scroll">
+      <div className="table-scroll adm-table">
         <table className="log-table">
           <thead>
             <tr>
@@ -88,6 +109,7 @@ export default async function AccessLogsPage({ searchParams }: { searchParams: P
           </tbody>
         </table>
       </div>
-    </div>
+      </section>
+    </article>
   );
 }

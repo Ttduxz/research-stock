@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { isAdmin } from "@/lib/admin";
 import { listRequestSummary, requestsAvailable } from "@/lib/stock-requests";
+import "../../home.css";
+import "../../utility.css";
+import "../admin.css";
 
 export const dynamic = "force-dynamic";
 
@@ -20,19 +23,36 @@ export default async function StockRequestsPage() {
   const done = rows.filter((r) => r.in_system);
 
   return (
-    <div className="admin-logs">
-      <h1>คำขอวิเคราะห์หุ้น</h1>
-      <p className="login-sub">
-        รอวิเคราะห์ {pending.length} ตัว · วิเคราะห์แล้ว {done.length} ตัว · แสดงจำนวนคนขอ ไม่แสดงอีเมล · สั่งวิเคราะห์ใน
-        Claude Code ด้วย <code>/research-stock &lt;TICKER&gt;</code>
-      </p>
+    <article className="hp ut adm admin-logs">
+      <header className="ut-hero">
+        <p className="hp-eyebrow">ผู้ดูแลระบบ</p>
+        <h1 className="ut-title">คำขอวิเคราะห์หุ้น</h1>
+        <p className="ut-lede">
+          แสดงจำนวนคนขอ ไม่แสดงอีเมล · สั่งวิเคราะห์ใน Claude Code ด้วย <code>/research-stock &lt;TICKER&gt;</code>
+        </p>
+        <dl className="ut-facts">
+          <div>
+            <dt>รอวิเคราะห์</dt>
+            <dd>
+              {pending.length}/{rows.length} ตัว
+            </dd>
+          </div>
+          <div>
+            <dt>วิเคราะห์แล้ว</dt>
+            <dd>
+              {done.length}/{rows.length} ตัว
+            </dd>
+          </div>
+        </dl>
+      </header>
 
+      <div className="ut-sec">
       {!requestsAvailable ? (
-        <div className="empty-state">ระบบคำขอใช้ไม่ได้ในโหมดข้อมูลปัจจุบัน</div>
+        <div className="ut-empty"><p>ระบบคำขอใช้ไม่ได้ในโหมดข้อมูลปัจจุบัน</p></div>
       ) : rows.length === 0 ? (
-        <div className="empty-state">ยังไม่มีใครส่งคำขอ</div>
+        <div className="ut-empty"><p>ยังไม่มีใครส่งคำขอ</p></div>
       ) : (
-        <div className="table-scroll">
+        <div className="table-scroll adm-table">
           <table className="log-table">
             <thead>
               <tr>
@@ -69,6 +89,7 @@ export default async function StockRequestsPage() {
           </table>
         </div>
       )}
-    </div>
+      </div>
+    </article>
   );
 }

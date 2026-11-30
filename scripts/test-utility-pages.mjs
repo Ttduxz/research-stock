@@ -5,6 +5,7 @@
  *   request: ?ticker= เติมฟอร์ม · ตัวเลขมีตัวหาร · ส่ง ticker ผิดรูปแบบ/มีในระบบแล้ว ได้ข้อความตอบ (ไม่เขียน DB)
  *   connect: ที่อยู่ /api/mcp + ปุ่มคัดลอก · ศัพท์ MCP · วิธีต่อ 5 แอปกางได้ · จำนวนการเชื่อมต่อ = รายการ · 8 tools · ฟอร์ม key (ไม่กดส่ง)
  *   donate: QR PromptPay จัตุรัส ≥180px · วิธีโอน 3 ขั้น · ข้อความ "ไม่มีผลต่อเนื้อหา"
+ *   admin: guest/preview และบัญชีที่ไม่ใช่ admin เข้าไม่ได้ · cookie ทดสอบของอีเมลแรกใน ADMIN_EMAILS (อ่านจาก env ไม่พิมพ์) เปิดได้ ไม่ล้น 1440/768/390
  *   watchlist: เพิ่มจากหน้าหุ้น → การ์ดขึ้น → เปิด/ปิดหน้าต่างรายละเอียด (คลิก/Enter/Esc) → เอาออกจากการ์ด → หน้าว่าง
  *
  * ใช้: เปิดเว็บที่ port อื่นที่ไม่ใช่ 3000 แล้ว
@@ -244,7 +245,45 @@ async function testDonate() {
   await ctx.close();
 }
 
+// ---------------- admin (อ่านอย่างเดียว · ไม่ถ่ายภาพ/ไม่พิมพ์เนื้อหา — มีอีเมลผู้ใช้) ----------------
+async function testAdmin() {
+  const PATHS = ["/admin/logs", "/admin/requests"];
+  for (const p of PATHS) {
+    // guest (preview token) เข้าไม่ได้ · login แต่ไม่ใช่ admin = 404
+    let { ctx, page, status } = await open(p, { state: "guest" });
+    check(status === 404 || /\/login/.test(page.url()), `admin: ${p} guest/preview เข้าไม่ได้`);
+    await ctx.close();
+    const nErr = errors.length;
+    ({ ctx, status } = await open(p));
+    check(status === 404, `admin: ${p} บัญชีที่ไม่ใช่ admin ได้ 404`);
+    await ctx.close();
+    // console "404 (Not Found)" ของหน้าที่ตั้งใจให้ 404 = ผลที่ต้องการ ไม่นับเป็น error
+    errors.splice(nErr, errors.length - nErr, ...errors.slice(nErr).filter((e) => !/status of 404/.test(e)));
+  }
+  // อีเมล admin อ่านจาก env (ไม่พิมพ์ค่า) → session cookie ทดสอบเฉพาะใน browser ของเทส
+  const adminEmail = envValue("ADMIN_EMAILS").split(",").map((s) => s.trim()).filter(Boolean)[0];
+  if (!adminEmail) {
+    console.log("skip admin: ไม่มี ADMIN_EMAILS ใน env — ตรวจได้แค่ว่าคนอื่นเข้าไม่ได้");
+    return;
+  }
+  const cookie = await memberCookie(BASE, adminEmail);
+  for (const p of PATHS) {
+    for (const width of [1440, 768, 390]) {
+      const { ctx, page, status } = await open(p, { cookie, width });
+      check(status === 200, `admin: ${p} admin เปิดได้ @${width}`);
+      check(await page.locator(".ut-hero h1").isVisible(), `admin: ${p} หัวแถบชุดใหม่ @${width}`);
+      const facts = await page.locator(".ut-facts").innerText();
+      check(/\d/.test(facts), `admin: ${p} มีตัวเลขสรุป @${width}`);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      check(over <= 0, `admin: ${p} ไม่ล้นแนวนอน @${width} (${over}px)`);
+      check((await page.locator("header.gn").count()) === 1, `admin: ${p} ใช้หัวเว็บใหม่ @${width}`);
+      await ctx.close();
+    }
+  }
+}
+
 try {
+  if (run("admin")) await testAdmin();
   if (run("connect")) await testConnect();
   if (run("donate")) await testDonate();
   if (run("watchlist")) await testWatchlist();
