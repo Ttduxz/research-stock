@@ -40,6 +40,13 @@ const SEED = Number(opt("seed", "20261130"));
 const N_RANDOM = Number(opt("random", "10"));
 const SHOTS = opt("shots", null);
 const FIXED = [1440, 1280, 1024, 768, 390, 360];
+/** หน้าที่ตรวจ (--path /stocks) — ค่าเริ่มต้นหน้าแรก · ส่วนที่ต้องมีและชื่อไฟล์ภาพแยกตามหน้า */
+const PAGE = opt("path", "/");
+const PAGES = {
+  "/": { name: "home", sections: ["header.gn", ".hp-hero", "#read", "#record", "#stocks", "#insights", "#updates", "#how"] },
+  "/stocks": { name: "stocks", sections: ["header.gn", ".xs-hero", ".xs-tools", ".xs-chips", ".xs-table"] },
+};
+const PAGE_CFG = PAGES[PAGE] ?? { name: PAGE.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "page", sections: ["header.gn", "main.container"] };
 
 /** PRNG แบบมี seed (mulberry32) — ค่าสุ่มเดิมทุกครั้งที่ใช้ seed เดิม */
 function rng(seed) {
@@ -200,8 +207,8 @@ async function newPage(state, width) {
 
 async function gotoHome(page, state = "guest") {
   // login จริงไม่ต้องใช้ preview token
-  const r = await page.goto(BASE + (state === "member" ? "/" : withTok("/")), { waitUntil: "networkidle", timeout: 180000 });
-  if (!r || r.status() >= 400) throw new Error(`หน้าแรกตอบ ${r && r.status()}`);
+  const r = await page.goto(BASE + (state === "member" ? PAGE : withTok(PAGE)), { waitUntil: "networkidle", timeout: 180000 });
+  if (!r || r.status() >= 400) throw new Error(`${PAGE} ตอบ ${r && r.status()}`);
   await page.waitForTimeout(300);
 }
 
@@ -253,7 +260,7 @@ async function glossaryCheck(page) {
   return { msg: null, terms };
 }
 
-const SECTIONS = ["header.gn", ".hp-hero", "#read", "#record", "#stocks", "#insights", "#updates", "#how"];
+const SECTIONS = PAGE_CFG.sections;
 
 async function checkWidth(width, state) {
   const { ctx, page } = await newPage(state, width);
@@ -369,11 +376,11 @@ async function shots(dir) {
   for (const w of [1440, 1024, 768, 390, 360]) {
     const { ctx, page } = await newPage("guest", w);
     await gotoHome(page);
-    await page.screenshot({ path: path.join(out, `home-${w}.png`), fullPage: true });
+    await page.screenshot({ path: path.join(out, `${PAGE_CFG.name}-${w}.png`), fullPage: true });
     await ctx.close();
   }
-  // หัวเว็บตอนเมนูเปิด: มือถือ 390 (guest + login จำลอง) และแท็บเล็ต 1024
-  for (const [state, w] of [["guest", 390], ["member", 390], ["guest", 1024]]) {
+  // หัวเว็บตอนเมนูเปิด: มือถือ 390 (guest + login จำลอง) และแท็บเล็ต 1024 — ถ่ายเฉพาะตอนตรวจหน้าแรก
+  for (const [state, w] of PAGE === "/" ? [["guest", 390], ["member", 390], ["guest", 1024]] : []) {
     const { ctx, page } = await newPage(state, w);
     await gotoHome(page, state);
     const sel = w <= 760 ? "nav.gn-bottom button[aria-controls]" : "header.gn .gn-menu-btn";
@@ -383,7 +390,7 @@ async function shots(dir) {
     await ctx.close();
   }
   // ศัพท์เปิดคำอธิบายบนมือถือ
-  {
+  if (PAGE === "/") {
     const { ctx, page } = await newPage("guest", 390);
     await gotoHome(page);
     const t = page.locator("#insights .gl-term").first();
@@ -400,6 +407,7 @@ async function shots(dir) {
 
 // ---------------- main ----------------
 try {
+  console.log(`path=${PAGE}`);
   console.log(`base=${BASE} browser=${path.basename(exe)} seed=${SEED}`);
   console.log(`ความกว้างที่ตรวจ: คงที่ ${FIXED.join(", ")} · สุ่ม ${RANDOM.join(", ")}`);
   if (flag("header-sweep")) {
