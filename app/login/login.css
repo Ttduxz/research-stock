@@ -1,33 +1,22 @@
 /* ============================================================
-   หน้า landing สำหรับคนที่ยังไม่ login (/login) — design v2 "ใบคะแนน"
-   หัวหน้าใช้ waffle ตัวเดียวกับหน้าแรก (components/HomeScore.tsx, สไตล์ hs-* ใน theme-v2.css)
-   คลาส lg-* ที่นี่มีแค่ปุ่ม Google + ขั้นตอนจัดทำรายงาน
-   mobile-first: ปุ่ม login ต้องอยู่ในจอแรกของมือถือ ตัวหนังสือเล็กสุด 13px
+   /login — คนที่ยังไม่ login (รีดีไซน์ 2026-12-01 ตาม docs/design-brief.md)
+   ใช้ hero / ผลตรวจ / วิธีทำงาน ชุดเดียวกับหน้าแรก (app/home.css คลาส hp-) · ที่นี่มีแค่ปุ่ม Google + รายการสิ่งที่เปิดดูได้
+   mobile-first: ปุ่ม login ต้องอยู่ในจอแรกของมือถือ
    ============================================================ */
 
-.lg { max-width: 1180px; margin: 8px auto 0; }
-
-/* fallback ตอน DB ล่ม (ไม่มี waffle) */
-.lg-top { display: grid; gap: 22px; margin-bottom: 40px; }
-.lg .lg-title { margin: 0; max-width: 18ch; font-size: clamp(28px, 3.8vw, 42px); line-height: 1.25; }
-
-.lg-cta { max-width: 340px; }
-body .lg-btn { width: 100%; min-height: 48px; gap: 12px; font-size: 15.5px; }
+.lg-cta { max-width: 360px; margin-top: var(--sp-6); }
+.lg .lg-btn { width: 100%; min-height: 48px; gap: 12px; }
 .lg-g { width: 18px; height: 18px; flex: none; background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
-.lg-cta-note { margin: 10px 0 0; font-size: 13px; color: var(--text-faint); }
+.lg-cta-note { margin: var(--sp-2) 0 0; font-size: var(--fs-small); line-height: 1.6; color: var(--c-muted); }
+.lg-error {
+  margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3);
+  border-left: 3px solid var(--c-invalidated); border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--c-invalidated-wash); color: var(--c-invalidated-ink); font-size: 14px; line-height: 1.6;
+}
 
-/* ขั้นตอน — เป็นลำดับจริง จึงมีเลข 1–5 */
-.lg-process { margin-top: 24px; }
-.lg .lg-h2 { margin: 0 0 4px; padding: 0 0 10px; border: 0; border-bottom: 2px solid var(--text); font-size: 20px; font-weight: 600; }
-.lg .lg-h2::before { display: none; }
-.lg-steps { list-style: none; margin: 0; padding: 0; display: grid; }
-.lg-steps li { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; row-gap: 2px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
-.lg-step-n { grid-row: span 2; font-family: var(--font-data); font-size: 16px; font-weight: 600; color: var(--text-faint); }
-.lg-steps b { font-size: 15.5px; font-weight: 600; }
-.lg-step-d { font-size: 14px; line-height: 1.6; color: var(--text-dim); }
+/* รายการสิ่งที่เปิดดูได้ — หน้าตาเดียวกับ "ในหน้านี้" ของหน้าแรก แต่ไม่ใช่ลิงก์ (ยังไม่ login เปิดไม่ได้) */
+.lg-access-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--sp-3); align-items: baseline; padding: 10px 0; }
 
-@media (min-width: 900px) {
-  .lg { margin-top: 24px; }
-  .lg-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 24px; }
-  .lg-steps li { display: flex; flex-direction: column; gap: 6px; padding: 16px 0 0; border-bottom: 0; }
+@media (max-width: 640px) {
+  .lg-cta { max-width: none; margin-top: var(--sp-5); }
 }

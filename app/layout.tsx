@@ -8,7 +8,6 @@ import SiteFooter from "@/components/nav/SiteFooter";
 import { auth, signOut } from "@/auth";
 import { isAdmin } from "@/lib/admin";
 import "./globals.css";
-import "./theme-v2.css";
 // token ชุดใหม่ (docs/design-brief.md ข้อ 4) ต้องโหลดหลัง CSS ชุดเก่า — แปลงตัวแปรเก่าเป็นโทนใหม่ด้วย
 import "./tokens.css";
 import "./nav.css";

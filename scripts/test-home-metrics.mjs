@@ -12,6 +12,7 @@
  *   - อัตรายืนยัน (%) และ "X ใน 10" คิดจากตัวเลขบนหน้าได้ตรง · ความเสี่ยงที่ไม่นับรวม = DB
  *   - ป้ายวันที่: "รายงานฉบับล่าสุด" = MAX(run_date) · "รอบทบทวนล่าสุด" = MAX(review_date) · สองป้ายแยกกัน (คนละ <dt>)
  *     และ "ข้อมูล ณ รอบทบทวน" ของผลตรวจ = review_date ล่าสุดของข้อที่นับ
+ * /methodology (ตัวอย่างการคำนวณ) และ /login (ผลตรวจ + ป้ายวันที่ + จำนวนบริษัท/insight ตอนยังไม่ login) ตรวจด้วยกฎเดียวกัน
  * /track-record ย้ายไปตรวจที่ scripts/test-track-record.mjs (รีดีไซน์ PAGE 5 — ตัวเลข/ตัวกรอง/แบ่งหน้า/โหลดรายละเอียดเมื่อกดเปิด)
  * (--no-track-record ยังรับได้ แต่ไม่มีผลแล้ว)
  * exit 0 = ผ่าน · 1 = ไม่ผ่าน · 2 = ตั้งค่า/เชื่อมต่อไม่ได้
@@ -93,6 +94,7 @@ async function fromDb() {
     lastReport: await maxOf("SELECT MAX(r.run_date) AS d FROM research_runs r JOIN stocks s ON s.ticker = r.ticker"),
     lastReview: await maxOf("SELECT MAX(v.review_date) AS d FROM reviews v JOIN stocks s ON s.ticker = v.ticker"),
     stocks: Number((await db.execute("SELECT COUNT(*) AS n FROM stocks")).rows[0].n),
+    hints: Number((await db.execute("SELECT COUNT(*) AS n FROM hints")).rows[0].n),
   };
 }
 
@@ -228,6 +230,54 @@ try {
   }
   check(M.cap.includes(`ณ รอบทบทวน ${fmtDate(D.thesisAsOf)}`), `/methodology "ณ รอบทบทวน" ไม่ตรง ${fmtDate(D.thesisAsOf)}`);
   check(M.facts.includes(fmtDate(D.thesisAsOf)), "/methodology ป้ายรอบทบทวนล่าสุดไม่ตรง DB");
+
+  // ---------- /login (คนที่ยังไม่ login — context ใหม่ไม่มี cookie/token) ตัวเลขชุดเดียวกับหน้าแรก = DB ----------
+  const gctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await blockAccessLog(gctx);
+  const gp = await gctx.newPage();
+  const rl = await gp.goto(BASE + "/login", { waitUntil: "networkidle", timeout: 180000 });
+  if (!rl || rl.status() >= 400) throw new Error(`/login ตอบ ${rl && rl.status()}`);
+  const L = await gp.evaluate(readHome);
+  const extra = await gp.evaluate(() => ({
+    access: [...document.querySelectorAll(".lg-access .hp-path-t")].map((e) => e.textContent.trim()),
+    google: !!document.querySelector("form button[type=submit]")?.textContent.includes("Google"),
+    links: [...document.querySelectorAll("main a[href]")].map((a) => a.getAttribute("href")),
+  }));
+  const lg = {
+    confirmed: num(L.legend.confirmed),
+    weakened: num(L.legend.weakened),
+    broken: num(L.legend.invalidated),
+    pending: num(L.legend.pending),
+    eqConfirmed: num(L.eq[0]),
+    eqResolved: num(L.eq[1]),
+    capTotal: num(L.cap[0]),
+    capResolved: num(L.cap[1]),
+    capPending: num(L.cap[2]),
+  };
+  console.log(`/login: ${lg.confirmed}+${lg.weakened}+${lg.broken}=${lg.capResolved} · ${lg.capResolved}+${lg.capPending}=${lg.capTotal} · ${L.eq[2]} · ${L.big ?? "-"} · ${extra.access.join(" | ")}`);
+  check(L.found, "/login ไม่มีส่วนผลตรวจ #record");
+  check(extra.google, "/login ไม่มีปุ่มเข้าสู่ระบบด้วย Google");
+  eq("/login ยืนยัน", lg.confirmed, t.confirmed);
+  eq("/login อ่อนลง", lg.weakened, t.weakened);
+  eq("/login ถูกหักล้าง", lg.broken, t.broken);
+  eq("/login รอผล", lg.pending, t.pending);
+  eq("/login รู้ผลแล้ว", lg.capResolved, t.resolved);
+  eq("/login รู้ผลแล้ว (สมการ)", lg.eqResolved, t.resolved);
+  eq("/login ยืนยัน (สมการ)", lg.eqConfirmed, t.confirmed);
+  eq("/login ทั้งหมด", lg.capTotal, t.total);
+  check(lg.confirmed + lg.weakened + lg.broken === lg.capResolved && lg.capResolved + lg.capPending === lg.capTotal, "/login บนหน้าบวกไม่ลงตัว");
+  if (t.resolved > 0) {
+    eq("/login อัตรายืนยัน", L.eq[2], `${Math.round((t.confirmed / t.resolved) * 100)}%`);
+    if (L.big) eq("/login X ใน 10", L.big.replace(/\s+/g, " "), `${Math.round((t.confirmed / t.resolved) * 10)} ใน 10`);
+  }
+  check((L.note ?? "").includes(`ความเสี่ยงที่เตือนไว้ ${D.riskTotal.toLocaleString("en-US")} ข้อ`), `/login จำนวนความเสี่ยงไม่ตรง DB ${D.riskTotal}`);
+  eq("/login รายงานฉบับล่าสุด", L.meta["รายงานฉบับล่าสุด"], D.lastReport ? fmtDate(D.lastReport) : undefined);
+  eq("/login รอบทบทวนล่าสุด", L.meta["รอบทบทวนล่าสุด"], D.lastReview ? fmtDate(D.lastReview) : undefined);
+  eq("/login บริษัทที่ติดตาม", num(L.meta["บริษัทที่ติดตาม"]), D.stocks);
+  check(extra.access.some((a) => a === `รายงานวิเคราะห์ ${D.stocks.toLocaleString("en-US")} บริษัท`), `/login จำนวนบริษัทในรายการสิทธิ์ไม่ตรง DB ${D.stocks}`);
+  check(extra.access.some((a) => a === `Industry Insights ${D.hints.toLocaleString("en-US")} เรื่อง`), `/login จำนวน insight ไม่ตรง DB ${D.hints}`);
+  check(extra.links.length === 0, `/login มีลิงก์ในเนื้อหาไปหน้าที่ต้อง login: ${extra.links.join(", ")}`);
+  await gctx.close();
 
   await browser.close();
 } catch (e) {

@@ -7,7 +7,7 @@ import { STEPS } from "@/components/home/steps";
  * desktop = timeline แนวนอน · แท็บเล็ต/มือถือ = แนวตั้ง
  * CTA "เรียนรู้วิธีการวิเคราะห์" → /methodology (หน้าวิธีวิจัยฉบับเต็ม — เดิมชี้ /track-record ซึ่งไม่ตรงป้าย)
  */
-export default function Methodology() {
+export default function Methodology({ cta = true }: { cta?: boolean } = {}) {
   return (
     <section className="hp-sec hp-how" id="how" aria-labelledby="hp-how-title">
       <SectionHeader
@@ -29,9 +29,12 @@ export default function Methodology() {
           </li>
         ))}
       </ol>
-      <Link href="/methodology" className="ui-btn ui-btn-primary hp-how-cta">
-        เรียนรู้วิธีการวิเคราะห์
-      </Link>
+      {/* หน้า /login ปิดปุ่ม (ยังไม่ login เปิด /methodology ไม่ได้) */}
+      {cta && (
+        <Link href="/methodology" className="ui-btn ui-btn-primary hp-how-cta">
+          เรียนรู้วิธีการวิเคราะห์
+        </Link>
+      )}
     </section>
   );
 }

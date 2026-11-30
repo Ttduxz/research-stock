@@ -49,6 +49,8 @@ const PAGES = {
   "/insights": { name: "insights", sections: ["header.gn", ".ins-hero", ".ins-tools", ".ins-chips", ".ins-grid"] },
   // งานวิจัยพิเศษ — brief PAGE 4 ไม่ตรงกับหน้านี้ ใช้รูปแบบรายงาน insight
   "/research/ai-financing-web": { name: "research", sections: ["header.gn", ".rs-hero", ".rs-stats", ".rs-toc", "#deal", "#opinion", "#sources"] },
+  // หน้า login: คนที่ login แล้วถูก middleware พากลับหน้าแรก → ตรวจเฉพาะ guest
+  "/login": { name: "login", guestOnly: true, logoOnly: true, sections: ["header.gn", ".lg-hero", ".lg-cta", ".lg-access", "#record", "#how"] },
   "/methodology": { name: "methodology", sections: ["header.gn", ".mt-hero", ".mt-toc", "#steps", "#read", "#rate", "#mt-example", "#limits"] },
 };
 // หน้าหุ้น (/stock/NVDA, /stock/AAPL?run=3 …) — brief PAGE 3 · ชื่อภาพ stock-<ticker>-<กว้าง>.png
@@ -290,6 +292,16 @@ async function checkWidth(width, state) {
     const a = await page.evaluate(auditPage);
     for (const k of ["overflow", "clipped", "small", "narrow"]) for (const m of a[k].slice(0, 8)) fail(where, `${k}: ${m}`);
     const h = await page.evaluate(auditHeader);
+    // หน้า /login: หัวเว็บมีแค่โลโก้โดยออกแบบ (components/nav/GlobalNav.tsx) — ตรวจว่ามีโลโก้และไม่มีเมนู/ค้นหา แทนกฎหัวเว็บเต็ม
+    if (PAGE_CFG.logoOnly) {
+      const lo = await page.evaluate(() => ({
+        logo: !!document.querySelector("header.gn a[href='/']"),
+        extra: document.querySelectorAll("header.gn input, header.gn nav a").length,
+      }));
+      h.problems = [];
+      if (!lo.logo) h.problems.push("ไม่มีโลโก้กลับหน้าแรก");
+      if (lo.extra) h.problems.push(`หัวเว็บหน้า login มีเมนู/ค้นหา ${lo.extra} จุด (ควรมีแค่โลโก้)`);
+    }
     for (const m of h.problems) fail(where, `header: ${m}`);
     // หัวเว็บตรงแนวเนื้อหา (จอ ≥1248px): ขอบซ้าย/ขวาของเนื้อหาในหัวเว็บ = ของ main.container
     if (width >= 1248) {
@@ -307,7 +319,7 @@ async function checkWidth(width, state) {
       else if (Math.abs(al.h.l - al.m.l) > 1 || Math.abs(al.h.r - al.m.r) > 1)
         fail(where, `align: หัวเว็บ ${Math.round(al.h.l)}–${Math.round(al.h.r)} ไม่ตรงเนื้อหา ${Math.round(al.m.l)}–${Math.round(al.m.r)}`);
     }
-    const kb = await keyboardMenu(page);
+    const kb = PAGE_CFG.logoOnly ? null : await keyboardMenu(page);
     if (kb) fail(where, `menu-keyboard: ${kb}`);
     let gl = { msg: null, terms: [] };
     if (state === "guest") {
@@ -434,7 +446,10 @@ try {
   const widths = opt("widths", null) ? opt("widths").split(",").map(Number) : [...FIXED, ...RANDOM];
   for (const w of flag("sweep-only") ? [] : widths) {
     await checkWidth(w, "guest");
-    if (!MEMBER_COOKIE) {
+    if (PAGE_CFG.guestOnly) {
+      if (memberOk) console.log("member: ข้าม — หน้านี้สำหรับคนที่ยังไม่ login (login แล้วถูกพาไปหน้าแรก)");
+      memberOk = false;
+    } else if (!MEMBER_COOKIE) {
       if (memberOk) console.log("member: ตรวจไม่ได้ — ไม่มี AUTH_SECRET ใน env/.env · ตรวจเฉพาะ guest");
       memberOk = false;
     } else if (memberOk && (await checkWidth(w, "member")) === "member-off") {

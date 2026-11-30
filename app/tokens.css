@@ -1,11 +1,78 @@
 /* ============================================================
    DESIGN TOKENS — Tee/Research (docs/design-brief.md ข้อ 4, 2026-11-30)
-   โหลดหลัง globals.css + theme-v2.css (app/layout.tsx) จึงชนะตัวแปรชุดเก่า
+   โหลดหลัง globals.css (app/layout.tsx) จึงชนะตัวแปรชุดเก่า
 
    1) token ใหม่ (--c-*, --fs-*, --sp-*, --r-*) — ใช้กับ UI ที่สร้างตาม brief (nav, หน้าแรก)
    2) แปลงตัวแปรชุดเก่า (--bg, --text, --green ...) เป็นโทนสว่างชุดเดียวกัน
       หน้าที่ยังไม่รีดีไซน์จึงยังอ่านได้และสีเข้าชุด (หน้าตาเดิม แต่สีใหม่)
    ============================================================ */
+
+/* ============================================================
+   0) สไตล์ร่วมที่ย้ายมาจาก app/theme-v2.css (ไฟล์นั้นลบแล้ว 2026-12-01 · inbox redesign-all-pages ขั้น C)
+   เก็บเฉพาะกฎที่คลาสยังถูกใช้ (หน้า watchlist / best-price / request / connect / donate / admin และเนื้อหาเดิมในรายงาน)
+   ตัดทิ้ง: หัวเว็บ/เมนูชุดเก่า (site-header, topnav, sheet, menu-*), waffle/แถบผลตรวจ (hs-*, st-strip), ตัวแปรสีมืด
+   วางไว้ต้นไฟล์ = ลำดับเดิม (theme-v2 โหลดก่อน tokens) → กฎด้านล่างของไฟล์นี้ยังชนะเหมือนเดิม
+   ============================================================ */
+:root { --shadow-card: none; --shadow-2: none; --eyebrow-track: 0; }
+body::before { display: none; }
+/* แถบความคืบหน้าการอ่าน (globals.css) สีเดียว */
+body::after { background: var(--text-dim); }
+a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: currentColor; }
+h1, h2, h3, h4 { font-family: var(--font-display); }
+h1 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.3; letter-spacing: -0.01em; font-weight: 700; }
+h2 { font-size: 20px; font-weight: 600; letter-spacing: 0; margin: 52px 0 14px; padding-top: 14px; border-top: 2px solid var(--text); }
+h2::before { display: none; }
+.subtitle { color: var(--text-dim); }
+.stat-k, .rank-score-l, .sc-name, .meter-top, .fin-tbl thead th,
+.score-tile .label, .ladder-price::after, .quote cite, .cmp-label,
+.cmp-origin, .gl-box-k, .hv-kind, .hv-read-k, .crumbs {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-display);
+}
+.ladder-k { font-family: var(--font-display); letter-spacing: 0; font-size: 13px; }
+.ladder-item.base .ladder-k { color: var(--text); }
+body .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 16px; border-radius: var(--radius);
+  font-family: var(--font-display); font-size: 14.5px; font-weight: 600;
+  color: var(--text); background: transparent; border: 1px solid var(--border-strong);
+  text-decoration: none; transform: none; box-shadow: none;
+}
+body .btn:hover { background: var(--bg-hover); color: var(--text); border-color: var(--border-strong); transform: none; }
+body .wl-filters, body .filter-pills { gap: 4px 20px; }
+body .wl-fchip, body .filter-pills button {
+  min-height: 36px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+  background: transparent; color: var(--text-dim); font-family: var(--font-display); font-size: 14.5px; font-weight: 400;
+  transform: none; box-shadow: none;
+}
+body .wl-fchip:hover, body .filter-pills button:hover { color: var(--text); border-color: transparent; background: transparent; transform: none; }
+body .wl-fchip.on, body .filter-pills button.active {
+  color: var(--text); background: transparent; border-color: transparent; border-bottom-color: var(--text); font-weight: 600;
+}
+.wl-fchip b { font-family: var(--font-data); font-weight: 500; color: var(--text-faint); margin-left: 4px; }
+body .run-picker a { border-radius: var(--radius); font-family: var(--font-data); }
+body .run-picker a.active { border-color: var(--text); color: var(--text); background: transparent; }
+body .badge { border-radius: var(--radius-sm); padding: 1px 8px; font-size: 13px; font-weight: 600; font-family: var(--font-display); }
+body .badge::before { display: none; animation: none; }
+body .badge.neutral { color: var(--text-dim); border-color: var(--border-strong); }
+body .badge.cat, body .badge.dir-mixed { color: var(--text); border-color: var(--border-strong); background: transparent; }
+body .badge.bullish, body .badge.ck-confirmed, body .badge.risk-low, body .badge.dir-positive { border-color: rgba(95, 185, 142, 0.45); }
+body .badge.bearish, body .badge.ck-broken, body .badge.risk-high, body .badge.dir-negative { border-color: rgba(224, 106, 85, 0.45); }
+body .badge.ck-weakened, body .badge.risk-mid { border-color: rgba(215, 166, 73, 0.45); }
+body .card, body .panel, body .wc, body .rank-card, body .stock-card {
+  border-radius: var(--radius); box-shadow: none; background: var(--bg-card); border-color: var(--border);
+}
+body .card:hover, body .wc:hover, body .rank-card:hover, body .stock-card:hover { transform: none; box-shadow: none; border-color: var(--border-strong); }
+body .rank-card:hover .rank-no { transform: none; }
+body .wc-move, body .stat-chg { background: transparent; padding: 0; border-radius: 0; font-family: var(--font-data); }
+body .stock-search { border-radius: var(--radius); background: var(--bg-sunken); border-color: var(--border); }
+body .stock-search:focus-within { border-color: var(--text-dim); box-shadow: none; }
+body table th { font-family: var(--font-display); font-weight: 500; color: var(--text-faint); }
+body .rank-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 600px) { body .rank-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body .disclaimer { color: var(--text-faint); }
 
 :root {
   /* ---- สีพื้นฐาน (brief 4.1) ---- */

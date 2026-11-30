@@ -21,11 +21,14 @@ export default function ResearchPerformance({
   thesis,
   riskTotal,
   asOf,
+  link = true,
 }: {
   thesis: Tally;
   riskTotal: number;
   /** review_date ล่าสุดของแถวที่นับ (ข้อความไทยที่จัดรูปแล้ว) */
   asOf: string | null;
+  /** ลิงก์ "ดูผลงานย้อนหลังทั้งหมด" — หน้า /login ปิด (ยังไม่ login เปิด /track-record ไม่ได้) */
+  link?: boolean;
 }) {
   const enough = thesis.confirmRate != null && thesis.resolved >= MIN_RESOLVED;
   const pending = thesis.counts["too-early"];
@@ -37,7 +40,7 @@ export default function ResearchPerformance({
         eyebrow="ผลตรวจที่ผ่านมา"
         title="สมมติฐานที่เราตั้งไว้ ถูกยืนยันแค่ไหน"
         desc={asOf ? `นับจากผลตัดสินล่าสุดของแต่ละข้อ · ข้อมูล ณ รอบทบทวน ${asOf}` : "นับจากผลตัดสินล่าสุดของแต่ละข้อ"}
-        action={{ href: "/track-record", label: "ดูผลงานย้อนหลังทั้งหมด" }}
+        action={link ? { href: "/track-record", label: "ดูผลงานย้อนหลังทั้งหมด" } : undefined}
       />
 
       <div className="hp-perf-card">
@@ -173,7 +176,7 @@ export default function ResearchPerformance({
 
       <p className="hp-note">
         คำนวณจากสมมติฐานหลักที่มีผลการประเมินแล้ว ไม่ใช่ความน่าจะเป็นของผลตอบแทนหรือโอกาสทำกำไรในอนาคต ·
-        สมมติฐานหลัก = ข้อสมมุติและปัจจัยกระตุ้นของรายงาน ไม่รวมความเสี่ยงที่เตือนไว้ {n(riskTotal)} ข้อ (นับแยกที่หน้าผลงานย้อนหลัง) ·
+        สมมติฐานหลัก = ข้อสมมุติและปัจจัยกระตุ้นของรายงาน ไม่รวมความเสี่ยงที่เตือนไว้ {n(riskTotal)} ข้อ {link ? "(นับแยกที่หน้าผลงานย้อนหลัง)" : "(นับแยก)"} ·
         ใช้ผลตัดสินล่าสุดของแต่ละข้อ ไม่ใช้ราคาหุ้นเป็นหลักฐาน
       </p>
     </section>
