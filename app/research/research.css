@@ -24,7 +24,7 @@
 .rs-crumbs a { color: var(--c-text-2); text-decoration: none; }
 .rs-crumbs a:hover { color: var(--c-green); text-decoration: underline; }
 .rs-cat { margin: var(--sp-2) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); font-size: var(--fs-meta); font-weight: 600; color: var(--c-green); }
-.rs-kind { padding: 0 8px; border-radius: 999px; line-height: 1.7; border: 1px solid #c7dccf; background: var(--c-confirmed-wash); color: var(--c-confirmed-ink); white-space: nowrap; }
+.rs-kind { padding: 0 8px; border-radius: 999px; line-height: 1.7; border: 1px solid var(--c-confirmed-line); background: var(--c-confirmed-wash); color: var(--c-confirmed-ink); white-space: nowrap; }
 .rs .rs-title { max-width: 30ch; font-size: clamp(26px, 3.4vw, 36px); font-weight: 700; line-height: 1.35; color: var(--c-forest); }
 .rs-dek { margin: 0; max-width: 68ch; font-size: 18px; line-height: 1.7; color: var(--c-text); }
 .rs-facts {
@@ -54,7 +54,7 @@
 .rs-toc {
   position: sticky; top: var(--nav-h); z-index: 20;
   margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter);
-  background: rgba(247, 248, 245, 0.96); border-bottom: 1px solid var(--c-border);
+  background: var(--c-sticky-bg); border-bottom: 1px solid var(--c-border);
   backdrop-filter: saturate(1.2) blur(6px);
 }
 .rs-toc ul { display: flex; gap: var(--sp-1); margin: 0; padding: var(--sp-2) 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
@@ -65,7 +65,7 @@
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .rs-toc a:hover { background: var(--c-soft); color: var(--c-text); }
-.rs-toc a[aria-current="true"] { background: var(--c-forest); color: #fff; }
+.rs-toc a[aria-current="true"] { background: var(--c-fill-strong); color: var(--c-on-fill); }
 
 .rs-read { max-width: var(--w-read); min-width: 0; padding-top: var(--sp-6); }
 .rs-read .gl-box { margin: 0; }
@@ -112,7 +112,7 @@
 .rs .pill-list li::before { top: 0.85em; width: 6px; height: 6px; border-radius: 2px; background: var(--c-green-2); }
 .rs .pill-list.risks li::before { background: var(--c-invalidated); }
 .rs #sources .pill-list li { font-size: 14px; }
-.rs #sources .pill-list a { color: var(--c-text); text-decoration-color: #c9d1ca; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.rs #sources .pill-list a { color: var(--c-text); text-decoration-color: var(--border-strong); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .rs #sources .pill-list a:hover { color: var(--c-green); text-decoration-color: currentColor; }
 
 /* คำพูดอ้างอิง / หมายเหตุ */
@@ -139,9 +139,9 @@
 
 /* ป้ายระดับความเสี่ยง (สี + ข้อความเสมอ) */
 .rs .badge { border-radius: 999px; padding: 0 10px; font-size: var(--fs-meta); font-weight: 600; line-height: 1.8; font-family: var(--f-sans); white-space: nowrap; }
-.rs .badge.risk-high { color: var(--c-invalidated-ink); border-color: #ebcac7; background: var(--c-invalidated-wash); }
-.rs .badge.risk-mid { color: var(--c-weakened-ink); border-color: #e7d5b4; background: var(--c-weakened-wash); }
-.rs .badge.risk-low { color: var(--c-confirmed-ink); border-color: #c7dccf; background: var(--c-confirmed-wash); }
+.rs .badge.risk-high { color: var(--c-invalidated-ink); border-color: var(--c-invalidated-line); background: var(--c-invalidated-wash); }
+.rs .badge.risk-mid { color: var(--c-weakened-ink); border-color: var(--c-weakened-line); background: var(--c-weakened-wash); }
+.rs .badge.risk-low { color: var(--c-confirmed-ink); border-color: var(--c-confirmed-line); background: var(--c-confirmed-wash); }
 .rs .badge.cat { color: var(--c-text-2); border-color: var(--c-border); background: var(--c-bg); white-space: normal; }
 .rs .rs-opinion-k { display: inline-block; margin-bottom: var(--sp-3); }
 

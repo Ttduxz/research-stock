@@ -42,7 +42,7 @@ export default async function DonatePage() {
       </header>
 
       <div className="ut-sec dn2-grid">
-        <section id="dn-qr" className="donate-card dn2-card" aria-label="QR PromptPay">
+        <section id="dn-qr" className="donate-card dn2-card" data-keep-light="qr" aria-label="QR PromptPay">
           <div className="thaiqr-strip">
             <span className="thaiqr-title">THAI QR PAYMENT</span>
             <span className="thaiqr-pp">PromptPay</span>

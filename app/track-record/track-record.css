@@ -31,7 +31,7 @@
 .rec-toc {
   position: sticky; top: var(--nav-h); z-index: 20;
   margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter);
-  background: rgba(247, 248, 245, 0.96); border-bottom: 1px solid var(--c-border);
+  background: var(--c-sticky-bg); border-bottom: 1px solid var(--c-border);
   backdrop-filter: saturate(1.2) blur(6px);
 }
 .rec-toc ul { display: flex; gap: var(--sp-1); margin: 0; padding: var(--sp-2) 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
@@ -80,7 +80,7 @@
 .rec-sw[data-s="weakened"], .rec-seg[data-s="weakened"] { background: var(--c-weakened); }
 .rec-sw[data-s="invalidated"], .rec-seg[data-s="invalidated"] { background: var(--c-invalidated); }
 /* รอผล = ลายขีด ไม่ใช่สีทึบ — บอกด้วยรูปแบบว่ายังไม่รู้ผล (เหมือนหน้าแรก) */
-.rec-sw[data-s="pending"], .rec-seg[data-s="pending"] { background: repeating-linear-gradient(135deg, #c3c9c4 0 4px, #e3e7e3 4px 8px); }
+.rec-sw[data-s="pending"], .rec-seg[data-s="pending"] { background: repeating-linear-gradient(135deg, var(--c-stripe-a) 0 4px, var(--c-stripe-b) 4px 8px); }
 
 .rec-split { margin: var(--sp-6) 0 0; min-width: 0; }
 .rec-split-labels { display: flex; gap: 2px; margin-bottom: 6px; }
@@ -107,7 +107,7 @@
 .rec-eq-read b { color: var(--c-forest); }
 .rec-caution {
   margin: var(--sp-5) 0 0; padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--c-gold); border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  background: #fbf6ec; font-size: var(--fs-small); line-height: 1.7; color: var(--c-text);
+  background: var(--c-note-wash); font-size: var(--fs-small); line-height: 1.7; color: var(--c-text);
 }
 .rec-caution b { color: var(--c-forest); }
 .rec-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; min-width: 0; }
@@ -157,7 +157,7 @@
   border-left: 3px solid var(--c-border);
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
-.rec-open:hover :is(.rec-miss-in, .rec-card-in) { border-color: #c9d1ca; box-shadow: 0 2px 10px rgba(23, 43, 36, 0.06); }
+.rec-open:hover :is(.rec-miss-in, .rec-card-in) { border-color: var(--border-strong); box-shadow: 0 2px 10px rgb(var(--c-shadow-rgb) / 0.06); }
 :is(.rec-miss-in, .rec-card-in)[data-tone="good"] { border-left-color: var(--c-confirmed); }
 :is(.rec-miss-in, .rec-card-in)[data-tone="warn"] { border-left-color: var(--c-weakened); }
 :is(.rec-miss-in, .rec-card-in)[data-tone="bad"] { border-left-color: var(--c-invalidated); }
@@ -189,10 +189,10 @@
   font: 500 14px/1.2 var(--f-sans); color: var(--c-text-2); text-decoration: none; white-space: nowrap;
   transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
-.rec-chip:hover { border-color: #c9d1ca; color: var(--c-text); }
+.rec-chip:hover { border-color: var(--border-strong); color: var(--c-text); }
 .rec-chip b { font-size: var(--fs-meta); font-weight: 600; color: var(--c-muted); }
-.rec-chip.on { background: var(--c-forest); border-color: var(--c-forest); color: #fff; }
-.rec-chip.on b { color: #cfe0d6; }
+.rec-chip.on { background: var(--c-fill-strong); border-color: var(--c-fill-strong); color: var(--c-on-fill); }
+.rec-chip.on b { color: var(--c-on-fill-2); }
 .rec-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c-pending); }
 .rec-dot[data-tone="good"] { background: var(--c-confirmed); }
 .rec-dot[data-tone="warn"] { background: var(--c-weakened); }
@@ -216,13 +216,13 @@
 .rec-more > span { margin-right: auto; }
 .rec-more-btn {
   display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--sp-4);
-  border: 1px solid #c9d1ca; border-radius: var(--r-sm); background: var(--c-surface);
+  border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--c-surface);
   font: 600 14px/1.2 var(--f-sans); color: var(--c-text); text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .rec-more-btn:hover { border-color: var(--c-text-2); color: var(--c-text); }
 
 /* ---------- หน้าต่างรายละเอียด (components/ClaimDialog.tsx) ---------- */
-.rec-dialog { width: min(680px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(23, 43, 36, 0.25); }
+.rec-dialog { width: min(680px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgb(var(--c-shadow-rgb) / 0.25); }
 .rec-dialog .wc-dlg { padding: 0 var(--sp-5) var(--sp-5); gap: var(--sp-4); }
 .rec-dialog .wc-ticker { font-size: 17px; font-weight: 700; color: var(--c-forest); }
 .rec-dlg-sub { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--fs-small); color: var(--c-text-2); }

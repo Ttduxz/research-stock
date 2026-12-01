@@ -19,16 +19,16 @@
   padding: 0 var(--sp-3);
 }
 .rq2-field input::placeholder { color: var(--c-muted); }
-.rq2-field input:focus { outline: none; border-color: var(--c-green); box-shadow: 0 0 0 3px rgba(52, 120, 90, 0.15); background: var(--c-surface); }
+.rq2-field input:focus { outline: none; border-color: var(--c-green); box-shadow: 0 0 0 3px var(--c-focus-ring); background: var(--c-surface); }
 .rq2-field-ticker input { font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
 .rq2-field-ticker input::placeholder { text-transform: none; font-weight: 400; letter-spacing: 0; }
 .rq2-submit {
   flex: none; min-height: 44px; padding: 0 var(--sp-5);
-  font: 600 15px/1.2 var(--f-sans); color: #fff; background: var(--c-forest);
-  border: 1px solid var(--c-forest); border-radius: var(--r-sm); cursor: pointer;
+  font: 600 15px/1.2 var(--f-sans); color: var(--c-on-fill); background: var(--c-fill-strong);
+  border: 1px solid var(--c-fill-strong); border-radius: var(--r-sm); cursor: pointer;
   transition: background-color var(--t-fast) var(--ease);
 }
-.rq2-submit:hover { background: #22392f; }
+.rq2-submit:hover { background: var(--c-fill-strong-hover); }
 .rq2-submit:disabled { opacity: 0.6; cursor: wait; }
 .rq2-msg { margin: var(--sp-3) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font-size: 14px; line-height: 1.6; }
 .rq2-msg.ok { color: var(--c-confirmed-ink); background: var(--c-confirmed-wash); }

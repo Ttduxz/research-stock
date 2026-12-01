@@ -44,7 +44,7 @@
 .ut-steps > li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--sp-3); align-items: start; min-width: 0; }
 .ut-step-n {
   display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--c-forest); color: #fff; font-size: 14px; font-weight: 700;
+  background: var(--c-fill-strong); color: var(--c-on-fill); font-size: 14px; font-weight: 700;
 }
 .ut-step-body { min-width: 0; padding-top: 4px; font-size: 15px; line-height: 1.65; color: var(--c-text); }
 .hp .ut-step-t { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--c-text); }

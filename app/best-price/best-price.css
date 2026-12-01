@@ -23,7 +23,7 @@
 /* ---------- การ์ด 5 อันดับแรก ---------- */
 .bp-cards { display: grid; gap: var(--sp-4); }
 .bp-page .rank-card { margin: 0; padding: var(--sp-5); border-radius: var(--r-md); border: 1px solid var(--c-border); background: var(--c-surface); }
-.bp-page .rank-card:hover { transform: none; box-shadow: 0 4px 14px rgba(23, 43, 36, 0.06); }
+.bp-page .rank-card:hover { transform: none; box-shadow: 0 4px 14px rgb(var(--c-shadow-rgb) / 0.06); }
 .bp-page .rank-no { color: var(--c-forest); font-family: var(--f-sans); }
 .bp-page .rank-card:first-of-type .rank-no, .bp-page .rank-card:hover .rank-no { color: var(--c-gold-ink); transform: none; }
 .bp-page .rank-id h3 { font-size: 20px; }

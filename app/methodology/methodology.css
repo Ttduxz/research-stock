@@ -26,7 +26,7 @@
 .mt-toc {
   position: sticky; top: var(--nav-h); z-index: 20;
   margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter);
-  background: rgba(247, 248, 245, 0.96); border-bottom: 1px solid var(--c-border);
+  background: var(--c-sticky-bg); border-bottom: 1px solid var(--c-border);
   backdrop-filter: saturate(1.2) blur(6px);
 }
 .mt-toc ul { display: flex; gap: var(--sp-1); margin: 0; padding: var(--sp-2) 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
@@ -37,7 +37,7 @@
   transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .mt-toc a:hover { background: var(--c-soft); color: var(--c-text); }
-.mt-toc a[aria-current="true"] { background: var(--c-forest); color: #fff; }
+.mt-toc a[aria-current="true"] { background: var(--c-fill-strong); color: var(--c-on-fill); }
 
 /* ---------- ส่วนเนื้อหา ---------- */
 .mt-sec { padding: var(--sp-7) 0 var(--sp-2); max-width: 880px; min-width: 0; }

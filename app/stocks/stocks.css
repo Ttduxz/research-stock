@@ -45,7 +45,7 @@
 }
 .xs-search input::placeholder { color: var(--c-muted); }
 .xs-search input::-webkit-search-cancel-button { display: none; }
-.xs-search input:focus { outline: none; border-color: var(--c-green-2); box-shadow: 0 0 0 3px rgba(52, 120, 90, 0.14); }
+.xs-search input:focus { outline: none; border-color: var(--c-green-2); box-shadow: 0 0 0 3px var(--c-focus-ring); }
 .xs-search-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: flex; color: var(--c-muted); pointer-events: none; }
 .xs-search-x {
   position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
@@ -64,7 +64,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234d5850' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 12px center;
 }
-.xs-field select:hover { border-color: #c9d1ca; }
+.xs-field select:hover { border-color: var(--border-strong); }
 .xs-field select:focus-visible { outline: 2px solid var(--c-green); outline-offset: 1px; }
 
 /* ชิปกลุ่มอุตสาหกรรม */
@@ -75,10 +75,10 @@
   font: 500 14px/1.2 var(--f-sans); color: var(--c-text-2); cursor: pointer; white-space: nowrap;
   transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
-.xs-chip:hover { border-color: #c9d1ca; color: var(--c-text); }
-.xs-chip[aria-pressed="true"] { background: var(--c-forest); border-color: var(--c-forest); color: #fff; }
+.xs-chip:hover { border-color: var(--border-strong); color: var(--c-text); }
+.xs-chip[aria-pressed="true"] { background: var(--c-fill-strong); border-color: var(--c-fill-strong); color: var(--c-on-fill); }
 .xs-chip-n { font-size: var(--fs-meta); font-weight: 600; color: var(--c-muted); }
-.xs-chip[aria-pressed="true"] .xs-chip-n { color: #cfe0d6; }
+.xs-chip[aria-pressed="true"] .xs-chip-n { color: var(--c-on-fill-2); }
 
 /* แถบผลลัพธ์ + วิธีอ่าน */
 .xs-bar {
@@ -119,8 +119,8 @@
   display: inline-flex; flex: none; padding: 1px 10px; border-radius: 999px; font-size: var(--fs-meta); font-weight: 600; line-height: 1.7;
   border: 1px solid var(--c-border); color: var(--c-text-2); background: var(--c-bg); white-space: nowrap;
 }
-.xs-view[data-tone="up"] { color: var(--c-confirmed-ink); border-color: #c7dccf; background: var(--c-confirmed-wash); }
-.xs-view[data-tone="down"] { color: var(--c-invalidated-ink); border-color: #ebcac7; background: var(--c-invalidated-wash); }
+.xs-view[data-tone="up"] { color: var(--c-confirmed-ink); border-color: var(--c-confirmed-line); background: var(--c-confirmed-wash); }
+.xs-view[data-tone="down"] { color: var(--c-invalidated-ink); border-color: var(--c-invalidated-line); background: var(--c-invalidated-wash); }
 
 /* ---------- ตาราง ---------- */
 .xs-table { width: 100%; border-collapse: collapse; margin: 0; table-layout: auto; }
@@ -205,7 +205,7 @@
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; gap: var(--sp-2) var(--sp-2);
     padding: var(--sp-4); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md);
   }
-  .xs-row:hover { border-color: #c9d1ca; }
+  .xs-row:hover { border-color: var(--border-strong); }
   .xs-table td, .xs-table td:first-child { padding: 0; border: 0; }
   .xs-td-co { grid-column: 1 / 4; grid-row: 1; max-width: none; }
   .xs-table[data-watch] .xs-td-co { grid-column: 1 / 4; }
