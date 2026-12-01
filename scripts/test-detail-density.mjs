@@ -4,6 +4,7 @@
  *   หน้า: /stock/NVDA + หุ้นสุ่มจากหน้า /stocks · /research/ai-financing-web · /best-price · insight สุ่มจากหน้า /insights
  *   ความกว้าง: 360 390 768 1024 + สุ่ม N ค่าในช่วง 320–1440 (seed คงที่ = รันซ้ำได้ผลเดิม · พิมพ์ค่าที่สุ่มเสมอ)
  *   เปิด <details> ทุกอันก่อนวัด (บทวิเคราะห์ฉบับเต็ม/แหล่งข้อมูลที่พับไว้ก็ต้องผ่านเกณฑ์เดียวกัน)
+ *   · ส่วนที่โหลดเมื่อเปิด (components/LazyDetails, data-lazy-state) ต้องโหลดจบทุกอัน ไม่ค้าง "กำลังโหลด" หรือ error
  *
  *   1) หน้าไม่ล้นแนวนอน — ไม่มีองค์ประกอบเลยขอบจอที่ไม่ได้อยู่ในกล่องเลื่อนของตัวเอง
  *      (html ตั้ง overflow-x: clip ไว้ → ของที่ล้นจะถูกตัดหายเงียบ ๆ จึงต้องวัดราย element ไม่ใช่ scrollWidth ของหน้า)
@@ -268,6 +269,10 @@ try {
         await page.waitForLoadState("networkidle").catch(() => {});
         await page.waitForFunction(() => !document.querySelector("[data-lazy-state='loading']"), null, { timeout: 15000 }).catch(() => {});
         const m = await page.evaluate(measure, { keysSel: kind.keys, tocRequired: kind.toc });
+        // ส่วนที่โหลดเมื่อเปิด (components/LazyDetails) ต้องโหลดจบทุกอัน — ค้าง/พัง = ไม่ผ่าน
+        m.lazy = await page.$$eval("[data-lazy-state]", (els) =>
+          els.filter((e) => e.dataset.lazyState !== "done").map((e) => `${e.closest("details")?.id || "แหล่งข้อมูล"}: สถานะ ${e.dataset.lazyState}`)
+        );
         const groups = Object.entries(m).filter(([, v]) => v.length);
         const n = groups.reduce((a, [, v]) => a + v.length, 0);
         failCount += n;

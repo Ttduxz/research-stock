@@ -468,3 +468,8 @@ a.sd-plan:hover { text-decoration: underline; color: var(--c-text); }
 /* ข้อย่อยของสมมติฐาน (พับไว้ — หัวการ์ดมีแถบสถานะสรุปแล้ว) */
 .sd-claims .sd-more-body > .sd-h4:first-child { margin-top: var(--sp-1) !important; }
 .sd-claims .sd-more-body > .pill-list { margin-top: var(--sp-2); }
+
+/* เนื้อหาที่โหลดเมื่อเปิด (components/LazyDetails.tsx) — ข้อความสถานะ ไม่ใช่กล่องว่าง */
+.lazy-msg { margin: 0; font-size: var(--fs-small); color: var(--c-text-2); }
+.lazy-retry { margin-left: var(--sp-2); padding: 2px 10px; font: inherit; font-weight: 600; color: var(--c-text); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-sm); cursor: pointer; }
+.lazy-retry:hover { background: var(--c-bg); }

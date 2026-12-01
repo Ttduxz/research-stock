@@ -16,6 +16,7 @@ import { quotesWithin, fmtDate, fmtDay } from "@/lib/stock-price";
 import { sectorGroup, currencyCode } from "@/lib/sectors";
 import { isThesisClaim } from "@/lib/track-record";
 import Markdown, { InlineMarkdown } from "@/components/Markdown";
+import LazyDetails from "@/components/LazyDetails";
 import GlossaryText from "@/components/GlossaryText";
 import { NoteRail, BusinessNote, FinancialNote, hasBusiness, hasFinancials } from "@/components/ResearchNote";
 import ScenarioLadder from "@/components/ScenarioLadder";
@@ -674,12 +675,14 @@ export default async function StockPage({
                   </div>
                 )}
                 {a && (
-                  <details className="sd-more" id="analysis">
-                    <summary>อ่านบทวิเคราะห์ฉบับเต็ม</summary>
-                    <div className="sd-more-body">
-                      <Markdown text={a.content_md} level={3} />
-                    </div>
-                  </details>
+                  // เนื้อเต็มโหลดเมื่อเปิด (/api/stock/[ticker]/content) — ไม่ส่งมากับหน้าทั้งที่พับอยู่
+                  <LazyDetails
+                    id="analysis"
+                    className="sd-more"
+                    bodyClassName="sd-more-body"
+                    summary="อ่านบทวิเคราะห์ฉบับเต็ม"
+                    src={`/api/stock/${encodeURIComponent(stock.ticker)}/content?run=${run.id}&part=analysis`}
+                  />
                 )}
               </div>
             </section>
@@ -1142,21 +1145,27 @@ export default async function StockPage({
                 <ul className="sd-src">
                   {items.map((item) => (
                     <li key={item.id}>
-                      <details className="sd-src-item">
-                        <summary>
-                          <span className="sd-src-title">{item.title}</span>
-                          <span className="sd-src-meta">
-                            {item.source && <span className="sd-src-from">จาก {item.source}</span>}
-                            <span className="sd-src-cat">
-                              <CategoryIcon category={item.category} />
-                              {CATEGORY_LABELS[item.category] ?? item.category}
+                      {/* เนื้อหาของแต่ละแหล่งโหลดเมื่อเปิด — หัวรายการ + ลิงก์ต้นทางยังมากับหน้า */}
+                      <LazyDetails
+                        className="sd-src-item"
+                        bodyClassName="sd-src-body"
+                        src={`/api/stock/${encodeURIComponent(stock.ticker)}/content?run=${run.id}&part=item&id=${item.id}`}
+                        summary={
+                          <>
+                            <span className="sd-src-title">{item.title}</span>
+                            <span className="sd-src-meta">
+                              {item.source && <span className="sd-src-from">จาก {item.source}</span>}
+                              <span className="sd-src-cat">
+                                <CategoryIcon category={item.category} />
+                                {CATEGORY_LABELS[item.category] ?? item.category}
+                              </span>
+                              {item.published_at && <span>เผยแพร่ {item.published_at}</span>}
+                              <span>ความสำคัญ {item.importance}/5</span>
                             </span>
-                            {item.published_at && <span>เผยแพร่ {item.published_at}</span>}
-                            <span>ความสำคัญ {item.importance}/5</span>
-                          </span>
-                        </summary>
-                        <div className="sd-src-body">
-                          {item.url ? (
+                          </>
+                        }
+                        before={
+                          item.url ? (
                             <p className="sd-src-link">
                               <a href={item.url} target="_blank" rel="noopener noreferrer">
                                 เปิดต้นทาง ↗
@@ -1164,10 +1173,9 @@ export default async function StockPage({
                             </p>
                           ) : (
                             <p className="sd-src-link sd-meta">ไม่มีลิงก์ต้นทาง</p>
-                          )}
-                          <Markdown text={item.content_md} level={3} />
-                        </div>
-                      </details>
+                          )
+                        }
+                      />
                     </li>
                   ))}
                 </ul>
