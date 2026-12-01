@@ -5,7 +5,7 @@ import { isActiveHint } from "@/lib/hint-status";
 import { tickersOf } from "@/lib/insight-meta";
 import { fmtDate } from "@/lib/stock-price";
 import InsightsBrowser, { type HintWithSegments, type InsightFilters } from "@/components/InsightsBrowser";
-import "./insights.css";
+import "../insights.css";
 
 export const dynamic = "force-dynamic";
 

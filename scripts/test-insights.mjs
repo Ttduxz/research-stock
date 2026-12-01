@@ -281,7 +281,11 @@ try {
   check(testedGloss, "ไม่ได้ทดสอบศัพท์ในเนื้อหาเลย");
 
   // ---------- 5) slug ที่ไม่มี ----------
+  const nErr = consoleErrors.length;
   const nf = await go("/insights/no-such-insight-xyz");
+  // ตอนนี้ตอบ 404 จริง (QA r5 ข้อ 3) — browser จึงพิมพ์ "status of 404" ของหน้านี้เอง = ผลที่ต้องการ ไม่นับเป็น error
+  consoleErrors.splice(nErr, consoleErrors.length - nErr, ...consoleErrors.slice(nErr).filter((e) => !/status of 404/.test(e)));
+  check(nf.status() === 404, `slug ที่ไม่มี: ตอบ ${nf.status()} (ต้อง 404)`);
   const nfd = await page.evaluate(() => ({ doc: !!document.querySelector(".ins-dtitle"), text: document.body.innerText }));
   check(!nfd.doc && /404|ไม่พบ|could not be found/i.test(nfd.text), "slug ที่ไม่มี: ไม่ได้หน้า not-found");
   notes.push(`slug ที่ไม่มี: สถานะ HTTP ${nf.status()}`);

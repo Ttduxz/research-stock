@@ -1985,6 +1985,7 @@ body::after {
 @keyframes navProgress { to { left: 100%; } }
 
 .page-loading { padding-top: 8px; }
+.page-loading-msg { margin: 0 0 12px; font-size: var(--fs-small, 13px); color: var(--c-muted, var(--text-dim)); }
 .sk { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; position: relative; overflow: hidden; }
 .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent); animation: skShimmer 1.3s ease-in-out infinite; }
 @keyframes skShimmer { to { transform: translateX(100%); } }

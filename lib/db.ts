@@ -1,5 +1,6 @@
 import { createClient, type Client, type ResultSet } from "@libsql/client";
 import { readFile } from "node:fs/promises";
+import { dbFetch } from "@/lib/db-timeout";
 import path from "node:path";
 
 /**
@@ -336,6 +337,8 @@ function getDb(): Client {
   _db = createClient({
     url: process.env.TURSO_DATABASE_URL ?? "file:./data/stock.db",
     authToken: process.env.TURSO_AUTH_TOKEN,
+    // เพดานเวลาคำขอ (lib/db-timeout.ts) — DB ค้างต้องไม่ทำให้หน้าค้าง
+    fetch: dbFetch,
   });
   return _db;
 }

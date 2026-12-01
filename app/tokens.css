@@ -290,3 +290,11 @@ h2 { border-top-color: var(--c-border); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* หน้าสถานะ: ไม่พบหน้า (app/not-found.tsx) / โหลดข้อมูลไม่สำเร็จ (app/error.tsx) — QA r5 ข้อ 3 */
+.st-page { max-width: var(--w-read); padding: var(--sp-7) 0 var(--sp-8); }
+.st-code { margin: 0 0 var(--sp-2); font-size: var(--fs-small); font-weight: 600; color: var(--c-muted); }
+.st-page h1 { margin: 0 0 var(--sp-3); font-size: var(--fs-page); }
+.st-text { margin: 0 0 var(--sp-5); color: var(--c-text-2); max-width: 60ch; }
+.st-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.st-ref { margin: var(--sp-5) 0 0; font-size: var(--fs-meta); color: var(--c-muted); }

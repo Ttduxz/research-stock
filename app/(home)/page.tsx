@@ -19,7 +19,7 @@ import StockGrid, { type StockCardData } from "@/components/home/StockGrid";
 import InsightsSection, { type InsightCardData } from "@/components/home/InsightsSection";
 import UpdatesFeed, { type UpdateItem } from "@/components/home/UpdatesFeed";
 import Methodology from "@/components/home/Methodology";
-import "./home.css";
+import "../home.css";
 
 export const dynamic = "force-dynamic";
 

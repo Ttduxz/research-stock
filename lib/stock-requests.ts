@@ -1,4 +1,5 @@
 import { createClient, type Client } from "@libsql/client";
+import { dbFetch } from "@/lib/db-timeout";
 
 /**
  * คำขอให้วิเคราะห์หุ้นที่ยังไม่มีในระบบ (ตาราง stock_requests — นิยามใน scripts/schema.mjs)
@@ -36,6 +37,8 @@ function getDb(): Client {
   _db = createClient({
     url: process.env.TURSO_DATABASE_URL?.trim() ?? "file:./data/stock.db",
     authToken: process.env.TURSO_AUTH_TOKEN?.trim(),
+    // เพดานเวลาคำขอ (lib/db-timeout.ts) — DB ค้างต้องไม่ทำให้หน้าค้าง
+    fetch: dbFetch,
   });
   return _db;
 }
