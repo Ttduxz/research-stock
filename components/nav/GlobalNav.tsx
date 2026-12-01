@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Icon from "@/components/Icon";
 import { MAIN, MORE, ADMIN, BOTTOM, PRIMARY_HREF, isActive, type NavItem } from "@/components/nav/nav-items";
+import ThemeSwitch, { ThemeIcon } from "@/components/nav/ThemeSwitch";
 
 /**
  * เมนูหลักทั้งเว็บ (docs/design-brief.md ข้อ 5, 2026-11-30 · ความกว้างแคบ: inbox 2026-11-30-home-review-r3)
@@ -90,6 +91,7 @@ function Dropdown({
   className,
   path,
   align = "start",
+  caret = true,
   children,
 }: {
   id: string;
@@ -98,6 +100,7 @@ function Dropdown({
   className?: string;
   path: string;
   align?: "start" | "end";
+  caret?: boolean;
   children: ReactNode;
 }) {
   const { open, setOpen, ref, btnRef } = useDisclosure(path);
@@ -112,12 +115,35 @@ function Dropdown({
         onClick={() => setOpen((v) => !v)}
       >
         {label}
-        <Icon name="chevron-down" size={14} className="gn-caret" />
+        {caret && <Icon name="chevron-down" size={14} className="gn-caret" />}
       </button>
       <div id={id} className={`gn-dd-panel gn-dd-${align}`} hidden={!open}>
         {children}
       </div>
     </div>
+  );
+}
+
+/** ปุ่มธีมสีบนหัวเว็บ (desktop/แท็บเล็ต · หน้า login ทุกขนาด) — มือถืออยู่ในแผง "เมนูทั้งหมด" */
+function ThemeMenu({ path }: { path: string }) {
+  return (
+    <Dropdown
+      id="gn-theme-panel"
+      label={
+        <>
+          <ThemeIcon />
+          <span className="u-sr">ธีมสี</span>
+        </>
+      }
+      className="gn-theme"
+      buttonClass="gn-theme-btn"
+      path={path}
+      align="end"
+      caret={false}
+    >
+      <p className="gn-dd-h">ธีมสี</p>
+      <ThemeSwitch className="ts-col" />
+    </Dropdown>
   );
 }
 
@@ -133,7 +159,7 @@ export default function GlobalNav({ email, admin, signOutAction }: Props) {
     if (!sheet) return;
     const panel = sheetRef.current;
     const focusables = () =>
-      panel ? [...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input")].filter((el) => el.offsetParent !== null) : [];
+      panel ? [...panel.querySelectorAll<HTMLElement>("a[href], button:not([disabled]):not([tabindex='-1']), input")].filter((el) => el.offsetParent !== null) : [];
     // เปิดแผง → โฟกัสรายการแรก (คีย์บอร์ด/screen reader อยู่ในแผงทันที)
     focusables()[0]?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -170,6 +196,9 @@ export default function GlobalNav({ email, admin, signOutAction }: Props) {
       <header className="gn">
         <div className="gn-in">
           <Logo />
+          <div className="gn-right gn-right-login">
+            <ThemeMenu path={pathname} />
+          </div>
         </div>
       </header>
     );
@@ -250,6 +279,7 @@ export default function GlobalNav({ email, admin, signOutAction }: Props) {
 
           <div className="gn-right">
             <SearchForm id="gn-q" />
+            <ThemeMenu path={pathname} />
             {guest ? (
               <Link href="/login" className="ui-btn ui-btn-ghost gn-login">
                 เข้าสู่ระบบ
@@ -370,6 +400,10 @@ export default function GlobalNav({ email, admin, signOutAction }: Props) {
             ))}
           </div>
         )}
+        <div className="gn-dd-sec gn-sheet-theme">
+          <p className="gn-dd-h">ธีมสี</p>
+          <ThemeSwitch className="ts-row" />
+        </div>
         {guest ? (
           <Link href="/login" className="gn-signout">
             <Icon name="user" size={16} />

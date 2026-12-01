@@ -16,6 +16,11 @@ import "./nav.css";
 // ถ้า JS ปิดทั้งหมด จะไม่มีคลาสไหนถูกใส่ → CSS ของ motion ไม่ทำงาน เนื้อหาแสดงครบตามปกติ
 const MOTION_BOOT = `try{document.documentElement.classList.add(window.matchMedia('(prefers-reduced-motion: reduce)').matches?'motion-off':'motion-ready')}catch(e){}`;
 
+// ธีมสี (inbox 2026-12-01-dark-mode): ตั้ง <html data-theme> ก่อนวาดครั้งแรก — ไม่มีจอกะพริบสีผิด
+// ค่าที่เลือกอยู่ใน localStorage "theme" (components/nav/ThemeSwitch.tsx) · ไม่มีค่า = ตามระบบ (และตามเมื่อระบบเปลี่ยนระหว่างเปิดหน้า)
+// JS ปิด → ไม่มี data-theme → app/tokens.css ใช้ @media (prefers-color-scheme) แทน
+const THEME_BOOT = `(function(){var d=document.documentElement,m;try{m=window.matchMedia('(prefers-color-scheme: dark)')}catch(e){}function a(){var p=null;try{p=localStorage.getItem('theme')}catch(e){}if(p!=='light'&&p!=='dark')p='system';d.setAttribute('data-theme-pref',p);d.setAttribute('data-theme',p==='system'?(m&&m.matches?'dark':'light'):p)}a();try{m.addEventListener('change',function(){if(d.getAttribute('data-theme-pref')!=='system')return;d.classList.add('theme-switching');a();void getComputedStyle(d).backgroundColor;requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.remove('theme-switching')})})})}catch(e){}})()`;
+
 // ฟอนต์ (brief ข้อ 4.2): Inter = อังกฤษ/ตัวเลข (tabular) · Anuphan = ไทย — font stack ใน app/tokens.css
 // Inter ไม่มีตัวไทย ตัวไทยจึงตกไปใช้ Anuphan เองโดยไม่ต้องแยก span
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
@@ -59,6 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // ซึ่งตั้งใจให้ต่างจาก HTML ฝั่ง server — มีผลเฉพาะ attribute ของ <html> เอง ไม่ปิดคำเตือนของลูกข้างใน
     <html lang="th" className={`${inter.variable} ${anuphan.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <script dangerouslySetInnerHTML={{ __html: MOTION_BOOT }} />
       </head>
       <body>

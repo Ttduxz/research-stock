@@ -58,9 +58,9 @@ body .badge { border-radius: var(--radius-sm); padding: 1px 8px; font-size: 13px
 body .badge::before { display: none; animation: none; }
 body .badge.neutral { color: var(--text-dim); border-color: var(--border-strong); }
 body .badge.cat, body .badge.dir-mixed { color: var(--text); border-color: var(--border-strong); background: transparent; }
-body .badge.bullish, body .badge.ck-confirmed, body .badge.risk-low, body .badge.dir-positive { border-color: rgba(95, 185, 142, 0.45); }
-body .badge.bearish, body .badge.ck-broken, body .badge.risk-high, body .badge.dir-negative { border-color: rgba(224, 106, 85, 0.45); }
-body .badge.ck-weakened, body .badge.risk-mid { border-color: rgba(215, 166, 73, 0.45); }
+body .badge.bullish, body .badge.ck-confirmed, body .badge.risk-low, body .badge.dir-positive { border-color: var(--c-confirmed-line); }
+body .badge.bearish, body .badge.ck-broken, body .badge.risk-high, body .badge.dir-negative { border-color: var(--c-invalidated-line); }
+body .badge.ck-weakened, body .badge.risk-mid { border-color: var(--c-weakened-line); }
 body .card, body .panel, body .wc, body .rank-card, body .stock-card {
   border-radius: var(--radius); box-shadow: none; background: var(--bg-card); border-color: var(--border);
 }
@@ -108,6 +108,42 @@ body .disclaimer { color: var(--text-faint); }
   --c-confirmed-wash: #e6f0ea;
   --c-weakened-wash: #f6eedf;
   --c-invalidated-wash: #f7e6e4;
+  /* เส้นกรอบของป้ายสถานะบนพื้น wash */
+  --c-confirmed-line: #c7dccf;
+  --c-weakened-line: #e7d5b4;
+  --c-invalidated-line: #ebcac7;
+  /* สถานะกลาง (จบแล้ว/ยังไม่ตัดสิน) · กล่องหมายเหตุโทนทอง · ลายทางของ "รอผล" */
+  --c-neutral-wash: #f1f3f1;
+  --c-neutral-line: #d6dbd7;
+  --c-note-wash: #fbf6ec;
+  --c-stripe-a: #c3c9c4;
+  --c-stripe-b: #e3e7e3;
+
+  /* ---- พื้นเข้มสำหรับปุ่มหลัก/ชิปที่เลือก/สารบัญที่อยู่ (dark mode: --c-forest เป็นสีหมึกหัวข้อ จึงแยก token พื้น) ---- */
+  --c-fill-strong: #172b24;
+  --c-fill-strong-hover: #22392f;
+  --c-on-fill: #ffffff;
+  --c-on-fill-2: #cfe0d6;
+
+  /* ---- ชั้นลอย/เงา/โฟกัส ---- */
+  --c-nav-bg: rgba(255, 255, 255, 0.97);
+  --c-sticky-bg: rgba(247, 248, 245, 0.96);
+  --c-shadow-rgb: 23 43 36; /* ใช้เป็น rgb(var(--c-shadow-rgb) / α) */
+  --c-backdrop: rgba(23, 43, 36, 0.28);
+  --c-backdrop-strong: rgba(23, 43, 36, 0.4);
+  --c-focus-ring: rgba(52, 120, 90, 0.14);
+  --c-link-line: rgba(52, 120, 90, 0.35);
+  --c-selection: #d5e6dc;
+
+  /* ---- ส่วนท้ายเว็บ (พื้นเขียวเข้มทั้งสองธีม) ---- */
+  --c-footer-bg: #172b24;
+  --c-footer-line: rgba(255, 255, 255, 0.12);
+  --c-footer-text: #d9e2dc;
+  --c-footer-text-2: #b9c7be;
+  --c-footer-faint: #a9b8ae;
+  --c-footer-link: #e7eee9;
+  --c-footer-strong: #ffffff;
+  --c-footer-accent: #9cc4ad;
 
   /* ---- ตัวอักษร (brief 4.2) — Inter สำหรับอังกฤษ/ตัวเลข, Anuphan สำหรับไทย ---- */
   --f-sans: var(--font-inter), var(--font-anuphan), "Noto Sans Thai", "Segoe UI", system-ui, sans-serif;
@@ -161,6 +197,7 @@ body .disclaimer { color: var(--text-faint); }
   --rule: var(--c-soft);
   --border: var(--c-border);
   --border-strong: #c9d1ca;
+  --c-sb-thumb-hover: #aab4ac;
   --text: var(--c-text);
   --text-dim: var(--c-text-2);
   /* ชุดเก่าชี้ token กลางตัวเดียวกัน (เดิมแยกค่า #6c766f = 4.2:1 บน --bg-sunken) */
@@ -179,7 +216,7 @@ body .disclaimer { color: var(--text-faint); }
   --red: var(--c-invalidated-ink);
   --red-soft: var(--c-invalidated-wash);
   --red-wash: rgba(200, 91, 85, 0.1);
-  --wait: #c3cac4;
+  --wait: var(--c-stripe-a);
 
   --font-display: var(--f-sans);
   --font-data: var(--f-sans);
@@ -195,8 +232,8 @@ html {
   --font-head: var(--font-inter), var(--font-anuphan);
   --font-num: var(--font-inter);
   --font-mono: var(--font-inter);
-  --sb-thumb: #c9d1ca;
-  --sb-thumb-hover: #aab4ac;
+  --sb-thumb: var(--border-strong);
+  --sb-thumb-hover: var(--c-sb-thumb-hover);
   color-scheme: light;
 }
 
@@ -211,18 +248,18 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
-::selection { background: #d5e6dc; }
+::selection { background: var(--c-selection); }
 
-a { color: var(--c-green); text-decoration-color: rgba(52, 120, 90, 0.35); }
+a { color: var(--c-green); text-decoration-color: var(--c-link-line); }
 a:hover { color: var(--accent-hover); }
 :focus-visible { outline: 2px solid var(--c-green); outline-offset: 2px; border-radius: 4px; }
 
 /* ---- แก้จุดในชุดเก่าที่ฝังสีพื้นมืดไว้ ---- */
-body .btn-primary { background: var(--c-forest); color: #fff; border-color: var(--c-forest); }
-body .btn-primary:hover { background: #22392f; color: #fff; border-color: #22392f; }
-.toc { background: rgba(247, 248, 245, 0.95); }
-.sheet-backdrop { background: rgba(23, 43, 36, 0.28); }
-.wc-dialog::backdrop { background: rgba(23, 43, 36, 0.4); }
+body .btn-primary { background: var(--c-fill-strong); color: var(--c-on-fill); border-color: var(--c-fill-strong); }
+body .btn-primary:hover { background: var(--c-fill-strong-hover); color: var(--c-on-fill); border-color: var(--c-fill-strong-hover); }
+.toc { background: var(--c-sticky-bg); }
+.sheet-backdrop { background: var(--c-backdrop); }
+.wc-dialog::backdrop { background: var(--c-backdrop-strong); }
 body .container { max-width: var(--w-main); padding: var(--sp-6) var(--gutter) var(--sp-8); }
 h1, h2, h3, h4 { color: var(--c-text); }
 h2 { border-top-color: var(--c-border); }
@@ -267,9 +304,9 @@ h2 { border-top-color: var(--c-border); }
   transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .ui-btn:hover { text-decoration: none; }
-.ui-btn-primary { background: var(--c-forest); color: #fff; }
-.ui-btn-primary:hover { background: #22392f; color: #fff; }
-.ui-btn-ghost { background: transparent; color: var(--c-text); border-color: #c9d1ca; }
+.ui-btn-primary { background: var(--c-fill-strong); color: var(--c-on-fill); }
+.ui-btn-primary:hover { background: var(--c-fill-strong-hover); color: var(--c-on-fill); }
+.ui-btn-ghost { background: transparent; color: var(--c-text); border-color: var(--border-strong); }
 .ui-btn-ghost:hover { background: var(--c-surface); border-color: var(--c-text-2); color: var(--c-text); }
 
 /* ป้ายสถานะ — สี + ข้อความเสมอ (ไม่พึ่งสีอย่างเดียว) */
@@ -299,3 +336,137 @@ h2 { border-top-color: var(--c-border); }
 .st-text { margin: 0 0 var(--sp-5); color: var(--c-text-2); max-width: 60ch; }
 .st-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .st-ref { margin: var(--sp-5) 0 0; font-size: var(--fs-meta); color: var(--c-muted); }
+
+/* สลับธีม: ปิด transition ชั่วคราว (components/nav/ThemeSwitch.tsx · THEME_BOOT) */
+html.theme-switching, html.theme-switching *, html.theme-switching *::before, html.theme-switching *::after { transition: none !important; }
+
+/* ============================================================
+   DARK MODE (inbox 2026-12-01-dark-mode) — ค่าชุดเดียว 2 ที่ (ต้องเหมือนกันทุกบรรทัด · scripts/test-theme.mjs ตรวจ)
+   1) [data-theme="dark"] = ผู้ใช้เลือกมืด หรือ "ตามระบบ" แล้วระบบมืด (THEME_BOOT ใน app/layout.tsx ตั้งก่อนวาด)
+   2) @media prefers-color-scheme: dark ที่ไม่ได้เลือกสว่าง = สำรองตอน JS ปิด
+   อารมณ์เดิม: เขียวเข้ม + ทองสุภาพ · ทุกหน้าใช้ token จึงไม่มีการปะสีรายหน้า
+   ============================================================ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* พื้น: เขียวดำ (ไม่ดำสนิท) ไล่ 4 ชั้น */
+  --c-bg: #0f1512;
+  --c-surface: #161e1a;
+  --bg-sunken: #0b100e;
+  --bg-hover: #1b2420;
+  --c-soft: #1e2924;
+  --c-border: #28342e;
+  --border-strong: #3b4a42;
+  --c-sb-thumb-hover: #52645a;
+  /* หมึก: --c-forest = สีหัวข้อ/ตัวเลขเด่น (โหมดสว่างเป็นเขียวเข้ม → โหมดมืดเป็นเขียวหม่นสว่าง) */
+  --c-forest: #dbe9df;
+  --c-text: #e4ebe6;
+  --c-text-2: #c9d2cb;
+  --c-muted: #b2bcb5;
+  --c-green: #74c49a;
+  --c-green-2: #6f9d80;
+  --c-gold: #d8a84e;
+  --c-gold-ink: #e3b862;
+  /* สถานะ: เขียว/อำพัน/แดง สว่างขึ้นให้อ่านบนพื้นมืด · เขียวกับแดงต่าง hue ชัด */
+  --c-confirmed: #5fb98e;
+  --c-weakened: #d7a649;
+  --c-invalidated: #e5736a;
+  --c-pending: #7f8a83;
+  --c-confirmed-ink: #7ccfa2;
+  --c-weakened-ink: #e2b660;
+  --c-invalidated-ink: #f28b80;
+  --c-confirmed-wash: #14271d;
+  --c-weakened-wash: #2a2213;
+  --c-invalidated-wash: #2d1917;
+  --c-confirmed-line: #2e5a44;
+  --c-weakened-line: #5c4823;
+  --c-invalidated-line: #6b3631;
+  --c-neutral-wash: #1a2320;
+  --c-neutral-line: #34403a;
+  --c-note-wash: #241f14;
+  --c-stripe-a: #4b5650;
+  --c-stripe-b: #2a332e;
+  --c-fill-strong: #1f4a37;
+  --c-fill-strong-hover: #265a43;
+  --c-on-fill: #ffffff;
+  --c-on-fill-2: #cfe0d6;
+  --c-nav-bg: rgba(20, 28, 24, 0.97);
+  --c-sticky-bg: rgba(15, 21, 18, 0.96);
+  --c-shadow-rgb: 0 0 0;
+  --c-backdrop: rgba(0, 0, 0, 0.55);
+  --c-backdrop-strong: rgba(0, 0, 0, 0.6);
+  --c-focus-ring: rgba(116, 196, 154, 0.25);
+  --c-link-line: rgba(116, 196, 154, 0.4);
+  --c-selection: #2c5a44;
+  --c-footer-bg: #0a0f0d;
+  /* ชุดเก่า (globals.css) ที่ไม่ได้ชี้ --c-* */
+  --accent-hover: #93d4b1;
+  --accent-soft: #1a2c23;
+  --accent-wash: rgba(116, 196, 154, 0.1);
+  --accent-ink: #0f1512;
+  --green-wash: rgba(95, 185, 142, 0.12);
+  --yellow-wash: rgba(215, 166, 73, 0.12);
+  --red-wash: rgba(229, 115, 104, 0.12);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    /* พื้น: เขียวดำ (ไม่ดำสนิท) ไล่ 4 ชั้น */
+    --c-bg: #0f1512;
+    --c-surface: #161e1a;
+    --bg-sunken: #0b100e;
+    --bg-hover: #1b2420;
+    --c-soft: #1e2924;
+    --c-border: #28342e;
+    --border-strong: #3b4a42;
+    --c-sb-thumb-hover: #52645a;
+    /* หมึก: --c-forest = สีหัวข้อ/ตัวเลขเด่น (โหมดสว่างเป็นเขียวเข้ม → โหมดมืดเป็นเขียวหม่นสว่าง) */
+    --c-forest: #dbe9df;
+    --c-text: #e4ebe6;
+    --c-text-2: #c9d2cb;
+    --c-muted: #b2bcb5;
+    --c-green: #74c49a;
+    --c-green-2: #6f9d80;
+    --c-gold: #d8a84e;
+    --c-gold-ink: #e3b862;
+    /* สถานะ: เขียว/อำพัน/แดง สว่างขึ้นให้อ่านบนพื้นมืด · เขียวกับแดงต่าง hue ชัด */
+    --c-confirmed: #5fb98e;
+    --c-weakened: #d7a649;
+    --c-invalidated: #e5736a;
+    --c-pending: #7f8a83;
+    --c-confirmed-ink: #7ccfa2;
+    --c-weakened-ink: #e2b660;
+    --c-invalidated-ink: #f28b80;
+    --c-confirmed-wash: #14271d;
+    --c-weakened-wash: #2a2213;
+    --c-invalidated-wash: #2d1917;
+    --c-confirmed-line: #2e5a44;
+    --c-weakened-line: #5c4823;
+    --c-invalidated-line: #6b3631;
+    --c-neutral-wash: #1a2320;
+    --c-neutral-line: #34403a;
+    --c-note-wash: #241f14;
+    --c-stripe-a: #4b5650;
+    --c-stripe-b: #2a332e;
+    --c-fill-strong: #1f4a37;
+    --c-fill-strong-hover: #265a43;
+    --c-on-fill: #ffffff;
+    --c-on-fill-2: #cfe0d6;
+    --c-nav-bg: rgba(20, 28, 24, 0.97);
+    --c-sticky-bg: rgba(15, 21, 18, 0.96);
+    --c-shadow-rgb: 0 0 0;
+    --c-backdrop: rgba(0, 0, 0, 0.55);
+    --c-backdrop-strong: rgba(0, 0, 0, 0.6);
+    --c-focus-ring: rgba(116, 196, 154, 0.25);
+    --c-link-line: rgba(116, 196, 154, 0.4);
+    --c-selection: #2c5a44;
+    --c-footer-bg: #0a0f0d;
+    /* ชุดเก่า (globals.css) ที่ไม่ได้ชี้ --c-* */
+    --accent-hover: #93d4b1;
+    --accent-soft: #1a2c23;
+    --accent-wash: rgba(116, 196, 154, 0.1);
+    --accent-ink: #0f1512;
+    --green-wash: rgba(95, 185, 142, 0.12);
+    --yellow-wash: rgba(215, 166, 73, 0.12);
+    --red-wash: rgba(229, 115, 104, 0.12);
+  }
+}
