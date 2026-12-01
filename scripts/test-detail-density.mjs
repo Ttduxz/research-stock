@@ -9,6 +9,7 @@
  *   1) หน้าไม่ล้นแนวนอน — ไม่มีองค์ประกอบเลยขอบจอที่ไม่ได้อยู่ในกล่องเลื่อนของตัวเอง
  *      (html ตั้ง overflow-x: clip ไว้ → ของที่ล้นจะถูกตัดหายเงียบ ๆ จึงต้องวัดราย element ไม่ใช่ scrollWidth ของหน้า)
  *   2) ตารางทุกตัว: กว้างไม่เกินพื้นที่ หรืออยู่ในกล่อง overflow-x: auto|scroll ที่ตัวกล่องเองอยู่ในจอ
+ *      · ช่องตารางต้องไม่ถูกบีบจนตัวอักษรเรียงทีละตัว (≥ 3 บรรทัด เฉลี่ยไม่ถึง 2 ตัวอักษร/บรรทัด) หรือตัวเลขชิ้นเดียวถูกหักบรรทัด
  *   3) h1 หน้าละ 1 ตัวพอดี (+ กวาดทุกหน้าหุ้น/insight ที่ลิงก์จาก /stocks และ /insights ด้วย HTML จากเซิร์ฟเวอร์ — ปิดด้วย --no-sweep) (h1 จาก markdown ต้องถูกลดเป็น h2 — lib/markdown.ts) · ลำดับหัวข้อไม่กระโดดลงเกิน 1 ขั้น (h2→h4)
  *   4) สารบัญ (nav "หัวข้อในหน้านี้") ถ้าหน้านั้นมี: ลิงก์ทุกอันพาไปหา section ที่มีอยู่จริงและมีหัวข้อ h2 · section หลัก
  *      (section[id] ที่มี h2) ทุกอันอยู่ในสารบัญ · หน้าที่ต้องมีสารบัญ (หุ้น/research/insight) ไม่มี = ไม่ผ่าน
@@ -19,7 +20,7 @@
  *
  * สถานะ: login (cookie session ทดสอบบัญชี .invalid — scripts/test-web-lib.mjs) — ไม่ใช้ ?_preview= ใน URL (กัน token หลุดใน log)
  * ใช้: node scripts/test-detail-density.mjs --base http://localhost:3100 [--seed 20261201] [--random 4] [--stocks 4] [--insights 2]
- *        [--paths /stock/NVDA,/best-price] [--widths 360,390]
+ *        [--paths /stock/NVDA,/best-price] [--widths 360,390] [--all-pages] [--no-sweep]
  * exit 0 = ผ่าน · 1 = มีจุดไม่ผ่าน · 2 = ตั้งค่า/เชื่อมต่อไม่ได้
  */
 import { chromium } from "playwright-core";
@@ -129,6 +130,27 @@ function measure({ keysSel, tocRequired }) {
     const parent = t.parentElement.getBoundingClientRect();
     if (b.right > Math.min(vw, parent.right) + 1 || b.left < -1)
       out.tables.push(`${label(t)} กว้าง ${Math.round(b.width)}px เกินพื้นที่ ${Math.round(Math.min(vw, parent.right) - parent.left)}px และไม่อยู่ในกล่อง overflow-x:auto${sc ? ` (ถูกตัดโดย ${label(sc)} ${ox})` : ""}`);
+  }
+
+  // 2b) ช่องตารางถูกบีบจนตัวอักษรเรียงทีละตัว (ตารางพอดีจอแต่อ่านไม่ได้ — best-price ที่ 390px ก่อนแก้)
+  //     นับบรรทัดจริงของข้อความในช่อง: ≥ 3 บรรทัด และบรรทัดละไม่ถึง 2 ตัวอักษรโดยเฉลี่ย = ถูกบีบ
+  for (const cell of main.querySelectorAll("td, th")) {
+    if (!visible(cell) || srOnly(cell)) continue;
+    // วัดราย text node (ป้าย/ชิปที่ตั้งใจเรียงซ้อนกันหลายแถวไม่นับ — นับเฉพาะคำเดียวที่ถูกหักหลายบรรทัด)
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const chars = t.textContent.replace(/\s+/g, "").length;
+      if (chars < 3) continue;
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0).map((r) => Math.round(r.top)));
+      // ตัวเลขชิ้นเดียว (33.4 · +11.2% · 0.9x) ถูกหักขึ้นบรรทัดใหม่ = คอลัมน์แคบกว่าตัวเลข ก็นับว่าถูกบีบ
+      const numSplit = tops.size >= 2 && /^[+\-−]?[\d.,]+[%x]?$/.test(t.textContent.trim());
+      if ((tops.size >= 3 && chars < tops.size * 2) || numSplit) {
+        out.tables.push(`ช่องตารางถูกบีบ ${label(cell)} กว้าง ${Math.round(cell.getBoundingClientRect().width)}px "${t.textContent.trim().slice(0, 20)}" ${chars} ตัวอักษร ${tops.size} บรรทัด`);
+        break;
+      }
+    }
   }
 
   // 3) หัวข้อ
@@ -243,6 +265,9 @@ else {
   const stocks = (await linksFrom("/stocks", /^\/stock\/[A-Z0-9.\-]+$/)).filter((p) => p !== "/stock/NVDA");
   const insights = await linksFrom("/insights", /^\/insights\/[^/?#]+$/);
   PAGES = ["/stock/NVDA", ...pick(stocks, N_STOCKS), "/research/ai-financing-web", "/best-price", ...pick(insights, N_INSIGHTS)];
+  // --all-pages: หน้าหลักอื่นด้วย (ไม่บังคับสารบัญ) — ตรวจข้อ 1, 2, 3, 5 ตอนเปิด <details> ทุกอัน ซึ่ง test-responsive ไม่ได้เปิด
+  if (args.includes("--all-pages"))
+    PAGES.push("/", "/stocks", "/track-record", "/insights", "/watchlist", "/methodology", "/request", "/connect", "/donate");
   if (!args.includes("--no-sweep")) SWEEP = ["/stock/NVDA", ...stocks, ...insights, "/research/ai-financing-web", "/best-price"];
 }
 console.log(`seed ${SEED} · ความกว้าง ${WIDTHS.join(" ")} (สุ่ม: ${WIDTHS_ARG ? "-" : RANDOM_WIDTHS.join(" ")})`);

@@ -33,7 +33,7 @@
 .cn2 .copy-field { margin: 10px 0 0; max-width: none; }
 
 /* ---- วิธีต่อแต่ละแอป (พับไว้ ยกเว้น Claude) ---- */
-.cn2-apps { display: grid; margin-top: 10px; border-top: 1px solid var(--rule); }
+.cn2-apps { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 10px; border-top: 1px solid var(--rule); } /* คอลัมน์เดียวที่หดได้ — ขั้นตอนที่เปิดอยู่ไม่ดันกล่องเกินจอมือถือ */
 .cn2-apps details { border-bottom: 1px solid var(--rule); }
 .cn2-apps summary {
   display: flex;

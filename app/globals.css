@@ -1068,7 +1068,7 @@ section:first-of-type > .sector-heading { margin-top: 16px; }
 .rank-theory { font-size: 14px; color: var(--text-dim); line-height: 1.8; margin: 14px 0 0; }
 .rank-theory b { color: var(--text); }
 
-/* ---- ตารางอันดับที่เหลือ (best-price): บีบให้พอดี container เสมอ ห้ามเกิด scroll แนวนอน
+/* ---- ตารางอันดับที่เหลือ (best-price): จอกว้างบีบให้พอดี container · จอแคบมีความกว้างขั้นต่ำแล้วเลื่อนในกล่อง (app/best-price/best-price.css)
    scope ด้วย .rank-tbl แยกจาก .fin-tbl ฐาน เพื่อไม่กระทบตารางการเงินหน้าอื่นที่ยังต้องการคอลัมน์กว้าง */
 .rank-tbl { min-width: 0; font-size: 12.5px; table-layout: fixed; }
 /* ภาษาไทยไม่มีช่องว่างระหว่างคำ — ต้องบังคับตัดคำเอง ไม่งั้นล้นกรอบคอลัมน์ที่ตายตัวจาก table-layout:fixed */
