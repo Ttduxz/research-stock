@@ -3,7 +3,7 @@ import {
   listStocksWithLatest,
   listHints,
   listTrackRecordSlim,
-  getTrackRecordDetails,
+  getTrackRecordDetailsSmall,
   listLatestReviews,
   listStockSectors,
 } from "@/lib/cached";
@@ -146,7 +146,7 @@ export default async function HomePage() {
     .slice(0, FEED_SIZE);
   // จำนวนแหล่งอ้างอิงต้องใช้ sources_json → ดึงข้อความเต็มเฉพาะแถวของรอบในฟีด (ไม่กี่สิบแถว)
   const inFeed = (r: TrackRecordSlimRow) => feedReviews.some((rv) => rv.ticker === r.ticker && rv.review_date === r.review_date);
-  const feedDetails = await getTrackRecordDetails(trackRows.filter(inFeed).map((r) => r.id)).catch(() => []);
+  const feedDetails = await getTrackRecordDetailsSmall(trackRows.filter(inFeed).map((r) => r.id)).catch(() => []);
   const feed: UpdateItem[] = feedReviews.map((rv) => {
       const rows = thesisRows.filter((r) => r.ticker === rv.ticker && r.review_date === rv.review_date);
       const t = tally(rows);

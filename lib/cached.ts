@@ -46,6 +46,11 @@ export const listTrackRecordRows = db.listTrackRecordRows;
 export const listTrackRecordSlim = unstable_cache(db.listTrackRecordSlim, ["db:listTrackRecordSlim"], opts);
 /** ข้อความเต็มเฉพาะข้อที่หน้านั้นแสดงจริง (≤ ~100 ข้อต่อหน้า) — ไม่ cache: key ต่างกันทุกหน้า/ตัวกรอง */
 export const getTrackRecordDetails = db.getTrackRecordDetails;
+/**
+ * ข้อความเต็มของชุดเล็กที่หน้าแรกใช้ (ฟีดรอบทบทวน ~หลักสิบข้อ — ขนาดอยู่ที่ scripts/measure-home-skeleton.mjs / outbox r6) cache 60 วินาทีได้
+ * ห้ามใช้กับชุดใหญ่ (เพดาน data cache 2MB — เกินแล้วค่าเก่าค้าง ดูเหตุที่ listTrackRecordRows ด้านบน) · key = รายการ id
+ */
+export const getTrackRecordDetailsSmall = unstable_cache(db.getTrackRecordDetails, ["db:getTrackRecordDetailsSmall"], opts);
 /** ข้อความย่อของการ์ดใน /track-record — ไม่ cache เหตุผลเดียวกับ getTrackRecordDetails */
 export const getTrackRecordPreviews = db.getTrackRecordPreviews;
 /** ทุกผลตัดสินแบบไม่มีข้อความ (~3 พันแถว ≈ 200KB) สำหรับผลสะสมรายสัปดาห์ — ต่ำกว่าเพดาน 2MB จึง cache ได้ */
