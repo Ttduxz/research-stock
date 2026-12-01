@@ -4,6 +4,7 @@
  *   ทุกองค์ประกอบที่มีข้อความของตัวเอง (text node ตรง ๆ) + placeholder ของช่องกรอกที่ว่าง ที่มองเห็นบนจอ
  *   สีพื้นจริง = ไล่ขึ้นบรรพบุรุษหาพื้นที่ไม่โปร่งใส (ผสมชั้นโปร่งแสงทับกันตามลำดับ) จนถึง body/html
  *   เกณฑ์ WCAG 2.x: ตัวเล็ก ≥ 4.5:1 · ตัวใหญ่ (≥ 24px หรือ ≥ 18.66px ตัวหนา ≥ 700) ≥ 3:1
+ *   ข้อความรองสีเทา (ความอิ่มสี max-min ≤ 30) ทุกขนาด ≥ 7:1 (polish r6)
  *   ยกเว้น (ตั้งใจ): ปุ่ม/ช่องที่ disabled หรือ aria-disabled · ข้อความใน aria-hidden (ตกแต่ง/ซ้ำกับข้อความที่อ่านได้)
  *     · ข้อความสำหรับ screen reader (.u-sr / .visually-hidden / clip 1px) · องค์ประกอบที่ opacity รวม = 0
  *   พื้นเป็นภาพ/gradient (คำนวณสีพื้นไม่ได้) → นับแยกเป็น "ไม่ทราบพื้น" แสดงจำนวน ไม่ตัดสิน
@@ -115,10 +116,12 @@ function measure() {
     const size = parseFloat(cs.fontSize);
     const weight = Number(cs.fontWeight) || 400;
     const large = size >= 24 || (size >= 18.66 && weight >= 700);
+    // ข้อความรอง (เทา/เทาอมเขียว ความอิ่มสีต่ำ) ต้อง ≥ 7:1 ทุกขนาด (r6) · สีสื่อความหมาย/ลิงก์ใช้เกณฑ์ WCAG ปกติ
+    const neutral = Math.max(col[0], col[1], col[2]) - Math.min(col[0], col[1], col[2]) <= 30;
     const r = ratio(fg, bg);
     out.items.push({
       r: Math.round(r * 100) / 100,
-      need: large ? 3 : 4.5,
+      need: neutral ? 7 : large ? 3 : 4.5,
       fg: hex(fg),
       bg: hex(bg),
       size: Math.round(size * 10) / 10,
