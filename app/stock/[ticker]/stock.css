@@ -347,7 +347,7 @@ a.sd-plan:hover { text-decoration: underline; color: var(--c-text); }
 .sd-peer .sd-view { justify-self: start; margin-top: 4px; }
 
 /* ---------- 3.8 แหล่งข้อมูล ---------- */
-.sd-src { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); max-width: 960px; }
+.sd-src { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); max-width: 960px; }
 .sd-src-item { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); min-width: 0; }
 .sd-src-item > summary { display: grid; gap: 4px; padding: var(--sp-3) var(--sp-4); cursor: pointer; list-style: none; border-radius: var(--r-md); }
 .sd-src-item > summary::-webkit-details-marker { display: none; }

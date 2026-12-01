@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { marked } from "marked";
 import type { HintStat, HintSource, HintVisual, HintGlossaryTerm, StockOverview } from "@/lib/db";
 import { getHint, listHints, listStockSectors, listStocksWithLatest, listLatestRunInsightSlugs } from "@/lib/cached";
 import Markdown from "@/components/Markdown";
+import { headingShift, renderMarkdown } from "@/lib/markdown";
 import GlossaryText from "@/components/GlossaryText";
 import HintVisualFigure from "@/components/HintVisuals";
 import HintGlossary from "@/components/HintGlossary";
@@ -72,12 +72,13 @@ function splitContent(md: string, visuals: HintVisual[] | null) {
   return parts;
 }
 
-/** เรนเดอร์ท่อน markdown ของรายงานเป็น HTML พร้อมใส่ id ให้หัวข้อ h2 (สารบัญหัวข้อ) — escape ~ แบบเดียวกับ components/Markdown */
-function renderReport(parts: ReturnType<typeof splitContent>) {
+/** เรนเดอร์ท่อน markdown ของรายงานเป็น HTML พร้อมใส่ id ให้หัวข้อ h2 (สารบัญหัวข้อ) — ผ่านตัวแปลงกลาง lib/markdown.ts
+ *  shift คิดจากทั้งเอกสาร (ไม่ใช่รายท่อน) ให้ทุกท่อนเลื่อนระดับหัวข้อเท่ากัน */
+function renderReport(parts: ReturnType<typeof splitContent>, shift: number) {
   const headings: { id: string; text: string }[] = [];
   const out = parts.map((p) => {
     if (p.kind === "visual") return p;
-    const html = (marked.parse(p.text.replace(/~/g, "\\~"), { async: false }) as string).replace(
+    const html = renderMarkdown(p.text, { shift }).replace(
       /<h2>([\s\S]*?)<\/h2>/g,
       (_m, inner: string) => {
         const id = `r-${headings.length + 1}`;
@@ -145,7 +146,7 @@ export default async function InsightPage({ params }: { params: Promise<{ slug: 
   const statusSources = (
     parseJson<{ title?: string; url: string; published_at?: string }[]>(hint.status_sources_json) ?? []
   ).filter((s) => safeUrl(s.url));
-  const { blocks, headings } = renderReport(splitContent(hint.content_md, visuals));
+  const { blocks, headings } = renderReport(splitContent(hint.content_md, visuals), headingShift(hint.content_md));
 
   const sourceGroups = new Map<string, HintSource[]>();
   for (const s of sources) {

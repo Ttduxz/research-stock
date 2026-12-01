@@ -937,12 +937,14 @@ section:first-of-type > .sector-heading { margin-top: 16px; }
 .md li:last-child { margin-bottom: 0; }
 .md li > ul, .md li > ol { margin-top: 8px; margin-bottom: 0; }
 .md li::marker { color: var(--text-faint); }
-.md h1, .md h2, .md h3 { border: none; padding: 0; font-weight: 700; color: var(--text); line-height: 1.5; }
-.md h1::before, .md h2::before, .md h3::before { display: none; content: none; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { border: none; padding: 0; font-weight: 700; color: var(--text); line-height: 1.5; }
+.md h1::before, .md h2::before, .md h3::before, .md h4::before, .md h5::before, .md h6::before { display: none; content: none; }
 .md h1 { font-size: 19px; margin: 30px 0 10px; }
 .md h2 { font-size: 17.5px; margin: 28px 0 10px; }
 .md h3 { font-size: 16px; margin: 22px 0 8px; }
-.md h1:first-child, .md h2:first-child, .md h3:first-child { margin-top: 0; }
+/* หัวข้อในเนื้อ markdown ถูกเลื่อนลง 1 ขั้นเมื่อเอกสารมี h1 (lib/markdown.ts) → h4–h6 ต้องยังอ่านเป็นหัวข้อ */
+.md h4, .md h5, .md h6 { font-size: 15.5px; margin: 20px 0 6px; }
+.md h1:first-child, .md h2:first-child, .md h3:first-child, .md h4:first-child, .md h5:first-child, .md h6:first-child { margin-top: 0; }
 .md code {
   background: var(--bg-sunken);
   border: 1px solid var(--border);
@@ -953,11 +955,18 @@ section:first-of-type > .sector-heading { margin-top: 16px; }
 }
 .md blockquote { border-left: 2px solid var(--border-strong); margin: 0 0 14px; padding-left: 16px; color: var(--text-dim); }
 .md hr { border: none; border-top: 1px solid var(--rule); margin: 26px 0; }
-.md table { border-collapse: collapse; margin-bottom: 14px; }
+/* ตารางทุกตัวอยู่ในกล่องเลื่อนแนวนอนของตัวเอง (lib/markdown.ts ห่อให้) — ตารางกว้างบนมือถือไม่ดันทั้งหน้า */
+/* contain: inline-size = ความกว้างขั้นต่ำของตารางไม่ดันกล่องแม่ (details/grid/flex) ให้กว้างเกินจอ — กล่องกว้างตามพื้นที่ แล้วเลื่อนข้างใน */
+.md-table { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; contain: inline-size; margin: 0 0 14px; }
+.md-table:last-child { margin-bottom: 0; }
+.md-table:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.md table { border-collapse: collapse; margin: 0; }
 .md th, .md td { border: 1px solid var(--border); padding: 8px 13px; font-size: 14px; }
 .md th { background: var(--bg-sunken); color: var(--text-dim); }
 .md td { font-variant-numeric: tabular-nums; }
 .md strong { color: var(--text); font-weight: 600; }
+/* URL ยาว (ลิงก์ต้นทางที่ agent แปะเป็นข้อความ) ตัดบรรทัดได้ ไม่ดันกล่องให้กว้างเกินจอ */
+.md a, .md code { overflow-wrap: anywhere; }
 
 .disclaimer {
   margin-top: 64px;

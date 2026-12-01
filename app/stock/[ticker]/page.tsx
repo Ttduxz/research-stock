@@ -614,7 +614,7 @@ export default async function StockPage({
               <details className="sd-more">
                 <summary>อ่านสรุปรายงานฉบับ {fmtDate(run.run_date)}</summary>
                 <div className="sd-more-body">
-                  <Markdown text={run.summary_md} />
+                  <Markdown text={run.summary_md} level={3} />
                 </div>
               </details>
             )}
@@ -667,7 +667,7 @@ export default async function StockPage({
                     <ul className="sd-points sd-md-list" data-tone="up">
                       {drivers.map((x, i) => (
                         <li key={i}>
-                          <Markdown text={x} />
+                          <Markdown text={x} level={4} />
                         </li>
                       ))}
                     </ul>
@@ -677,7 +677,7 @@ export default async function StockPage({
                   <details className="sd-more" id="analysis">
                     <summary>อ่านบทวิเคราะห์ฉบับเต็ม</summary>
                     <div className="sd-more-body">
-                      <Markdown text={a.content_md} />
+                      <Markdown text={a.content_md} level={3} />
                     </div>
                   </details>
                 )}
@@ -720,7 +720,7 @@ export default async function StockPage({
                     <ul className="sd-points sd-md-list" data-tone="down">
                       {detailRisks.map((x, i) => (
                         <li key={i}>
-                          <Markdown text={x} />
+                          <Markdown text={x} level={4} />
                         </li>
                       ))}
                     </ul>
@@ -802,7 +802,7 @@ export default async function StockPage({
                     </header>
                     <div className="sd-theory-body">
                       <div className="sd-read">
-                        <Markdown text={t.thesis_md} />
+                        <Markdown text={t.thesis_md} level={4} />
                       </div>
                       {total > 0 && (
                         <StatusBar
@@ -934,7 +934,7 @@ export default async function StockPage({
                     <details className="sd-more">
                       <summary>อ่านผลทบทวนฉบับเต็ม</summary>
                       <div className="sd-more-body">
-                        <Markdown text={lastReview.review_md} />
+                        <Markdown text={lastReview.review_md} level={4} />
                       </div>
                     </details>
                     {lastReview.stance === "escalate" && lastReview.escalate_reason && (
@@ -954,7 +954,7 @@ export default async function StockPage({
                       <details className="sd-more">
                         <summary>ทางเลือกที่พิจารณาแล้วไม่เลือก</summary>
                         <div className="sd-more-body">
-                          <Markdown text={lastReview.alternatives_md} />
+                          <Markdown text={lastReview.alternatives_md} level={4} />
                         </div>
                       </details>
                     )}
@@ -962,7 +962,7 @@ export default async function StockPage({
                       <details className="sd-more">
                         <summary>ข้อมูลที่ยังสงสัยในรอบนี้</summary>
                         <div className="sd-more-body">
-                          <Markdown text={lastReview.data_quality_md} />
+                          <Markdown text={lastReview.data_quality_md} level={4} />
                         </div>
                       </details>
                     )}
@@ -1018,7 +1018,7 @@ export default async function StockPage({
                 {showZone && <PlanZone tranches={tranches} info={zone} price={price} live={!!quote} />}
                 {entryPlan!.stance_md && (
                   <div className="sd-read">
-                    <Markdown text={entryPlan!.stance_md} />
+                    <Markdown text={entryPlan!.stance_md} level={3} />
                   </div>
                 )}
                 <ol className="sd-tranches">
@@ -1045,7 +1045,7 @@ export default async function StockPage({
                 {entryPlan!.invalidation_md && (
                   <div className="sd-invalid">
                     <h3 className="sd-h4">กรณีที่แผนนี้ใช้ไม่ได้</h3>
-                    <Markdown text={entryPlan!.invalidation_md} />
+                    <Markdown text={entryPlan!.invalidation_md} level={4} />
                   </div>
                 )}
               </div>
@@ -1165,7 +1165,7 @@ export default async function StockPage({
                           ) : (
                             <p className="sd-src-link sd-meta">ไม่มีลิงก์ต้นทาง</p>
                           )}
-                          <Markdown text={item.content_md} />
+                          <Markdown text={item.content_md} level={3} />
                         </div>
                       </details>
                     </li>
