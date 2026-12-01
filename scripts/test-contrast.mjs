@@ -14,7 +14,10 @@
  *   ข้อความที่มีรูปแบบอีเมลถูกปิดเป็น *** ใน log)
  * สถานะ: guest (?_preview=) + login (cookie ทดสอบบัญชี .invalid — scripts/test-web-lib.mjs) · /login เฉพาะ guest · admin เฉพาะ cookie admin
  *
- * ใช้: node scripts/test-contrast.mjs --base http://localhost:3100 [--widths 390,768,1280] [--paths /,/stocks] [--top 15]
+ * ธีม: --theme light|dark|both (ค่าเริ่มต้น both) — ตั้งค่าที่ผู้ใช้เลือกใน localStorage "theme" + emulate prefers-color-scheme ให้ตรงกัน
+ *   แล้วตรวจว่า <html data-theme> เป็นธีมนั้นจริงก่อนวัด (inbox 2026-12-01-dark-mode)
+ *
+ * ใช้: node scripts/test-contrast.mjs --base http://localhost:3100 [--theme both] [--widths 390,768,1280] [--paths /,/stocks] [--top 15]
  * exit 0 = ผ่าน · 1 = มีข้อความต่ำกว่าเกณฑ์ · 2 = ตั้งค่า/เชื่อมต่อไม่ได้
  */
 import { chromium } from "playwright-core";
@@ -29,6 +32,13 @@ const BASE = baseUrl(opt("base", null));
 const WIDTHS = opt("widths", "390,768,1280").split(",").map(Number);
 const TOP = Number(opt("top", "15"));
 const PATHS_ARG = opt("paths", null);
+// ธีม (inbox 2026-12-01-dark-mode): light | dark | both — เกณฑ์เดียวกันทั้งสองธีม
+const THEME_ARG = opt("theme", "both");
+const THEMES = THEME_ARG === "both" ? ["light", "dark"] : [THEME_ARG];
+if (!THEMES.every((t) => t === "light" || t === "dark")) {
+  console.error("--theme ต้องเป็น light | dark | both");
+  process.exit(2);
+}
 
 const exe = browserPath();
 if (!exe) {
@@ -183,6 +193,8 @@ else {
   ].map((p) => ({ path: p, states: ["guest", "member"] }));
   PAGES.push({ path: "/login", states: ["guest"] });
   PAGES.push({ path: "/admin/logs", states: ["admin"] });
+  // หน้าไม่พบ (app/not-found.tsx) ตอบ 404 โดยตั้งใจ
+  PAGES.push({ path: "/this-page-does-not-exist", states: ["guest", "member"], allow404: true });
 }
 
 const fails = [];
@@ -190,7 +202,8 @@ const worstPerPage = [];
 let total = 0, unknown = 0, skipped = 0;
 let fatal = false;
 try {
-  for (const { path: p, states } of PAGES) {
+  for (const theme of THEMES)
+  for (const { path: p, states, allow404 } of PAGES) {
     for (const state of states) {
       if (state === "member" && !MEMBER) continue;
       if (state === "admin" && !ADMIN) {
@@ -198,8 +211,14 @@ try {
         continue;
       }
       for (const w of WIDTHS) {
-        const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: "reduce" });
+        const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, reducedMotion: "reduce", colorScheme: theme });
         await blockAccessLog(ctx);
+        // ธีมที่ผู้ใช้เลือก (components/nav/ThemeSwitch.tsx) — ตั้งก่อนหน้าโหลด
+        await ctx.addInitScript((t) => {
+          try {
+            localStorage.setItem("theme", t);
+          } catch {}
+        }, theme);
         if (state === "member") await ctx.addCookies([MEMBER]);
         if (state === "admin") await ctx.addCookies([ADMIN]);
         const page = await ctx.newPage();
@@ -208,9 +227,11 @@ try {
           console.error(`เปิด ${p} ไม่ได้: ${mask(e.message).slice(0, 120)}`);
           return null;
         });
-        if (!r || r.status() >= 400) {
-          console.log(`FAIL ${p} [${state} @${w}] status ${r?.status() ?? "-"}`);
-          fails.push({ p, state, w, r: 0, need: 4.5, where: "page", text: `status ${r?.status() ?? "-"}` });
+        const pt = theme === "dark" ? `${p} (มืด)` : p;
+        const tag = `${theme} ${state} @${w}`;
+        if (!r || (r.status() >= 400 && !(allow404 && r.status() === 404))) {
+          console.log(`FAIL ${p} [${tag}] status ${r?.status() ?? "-"}`);
+          fails.push({ p: pt, state, w, r: 0, need: 4.5, where: "page", text: `status ${r?.status() ?? "-"}` });
           if (!r) fatal = true;
           await ctx.close();
           continue;
@@ -225,16 +246,21 @@ try {
           window.scrollTo(0, 0);
         });
         await page.waitForTimeout(3000);
+        const applied = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+        if (applied !== theme) {
+          console.log(`FAIL ${p} [${tag}] ธีมที่ใช้จริง = ${applied}`);
+          fails.push({ p: pt, state, w, r: 0, need: 4.5, where: "html[data-theme]", text: `ได้ ${applied}` });
+        }
         const m = await page.evaluate(measure);
         total += m.items.length;
         unknown += m.unknownBg;
         skipped += m.skipped;
         const bad = m.items.filter((i) => i.r < i.need);
         const worst = m.items.reduce((a, b) => (!a || b.r / b.need < a.r / a.need ? b : a), null);
-        if (worst) worstPerPage.push({ p, state, w, ...worst });
-        for (const b of bad) fails.push({ p, state, w, ...b });
+        if (worst) worstPerPage.push({ p: pt, state, w, ...worst });
+        for (const b of bad) fails.push({ p: pt, state, w, ...b });
         console.log(
-          `${bad.length ? "FAIL" : "ok  "} ${p} [${state} @${w}] ข้อความ ${m.items.length} จุด · ต่ำกว่าเกณฑ์ ${bad.length}` +
+          `${bad.length ? "FAIL" : "ok  "} ${p} [${tag}] ข้อความ ${m.items.length} จุด · ต่ำกว่าเกณฑ์ ${bad.length}` +
             (worst ? ` · ต่ำสุด ${worst.r}:1 (${worst.fg} บน ${worst.bg}, ${worst.size}px) ${mask(worst.where)}` : "")
         );
         await ctx.close();
