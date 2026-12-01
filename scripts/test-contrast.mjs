@@ -219,8 +219,8 @@ try {
             localStorage.setItem("theme", t);
           } catch {}
         }, theme);
-        if (state === "member") await ctx.addCookies([MEMBER]);
-        if (state === "admin") await ctx.addCookies([ADMIN]);
+        if (state === "member") await ctx.addCookies([await memberCookie(BASE)]); // ใหม่ทุก context — cookie อายุ 15 นาที แต่ทั้งชุดนานกว่านั้น (เดิมหน้าท้าย ๆ ของ member ถูกพาไป /login)
+        if (state === "admin") await ctx.addCookies([await memberCookie(BASE, adminEmail)]);
         const page = await ctx.newPage();
         const url = BASE + (state === "guest" ? withTok(p) : p);
         const r = await page.goto(url, { waitUntil: "networkidle", timeout: 180000 }).catch((e) => {

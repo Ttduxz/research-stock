@@ -101,8 +101,8 @@ console.log(`base=${BASE} seed=${SEED} widths=${WIDTHS.join(",")} (สุ่ม:
 async function newCtx({ w, state, scheme = "light", stored = null, js = true }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: scheme, reducedMotion: "reduce", javaScriptEnabled: js });
   await blockAccessLog(ctx);
-  if (state === "member") await ctx.addCookies([MEMBER]);
-  if (state === "admin") await ctx.addCookies([ADMIN]);
+  if (state === "member") await ctx.addCookies([await memberCookie(BASE)]); // ใหม่ทุก context — cookie อายุ 15 นาที แต่เทสทั้งชุดนานกว่านั้น
+  if (state === "admin") await ctx.addCookies([await memberCookie(BASE, adminEmail)]);
   if (stored !== "skip") {
     await ctx.addInitScript((v) => {
       try {
@@ -122,6 +122,7 @@ async function open(page, p, state) {
     return null;
   });
   await page.waitForFunction(() => !document.querySelector(".page-loading"), null, { timeout: 15000 }).catch(() => {});
+  if (state !== "guest" && p !== "/login" && new URL(page.url()).pathname === "/login") fail(`${p} [${state}] ถูกพาไป /login (cookie ทดสอบใช้ไม่ได้)`);
   return r;
 }
 /** สถานะธีมปัจจุบันของหน้า */
@@ -264,13 +265,16 @@ async function scanPage(page, p, state, w) {
 
 /** เลือกธีมผ่าน UI จริง · คืน locator ของกลุ่ม radio ที่ใช้ */
 async function openSwitch(page, p, w) {
-  if (w <= 760 && p !== "/login") {
-    await page.locator('.gn-bottom button[aria-controls="gn-sheet"]').click();
-    return page.locator('#gn-sheet [role="radiogroup"]');
+  // กดก่อน React hydrate เสร็จ (เครื่องช้า/รันหลายเทสพร้อมกัน) ปุ่มยังไม่ทำงาน → กดซ้ำจนเปิด (สูงสุด ~10 วิ)
+  const mobile = w <= 760 && p !== "/login";
+  const btn = mobile ? page.locator('.gn-bottom button[aria-controls="gn-sheet"]') : page.locator(".gn-theme-btn:visible").first();
+  for (let i = 0; i < 5; i++) {
+    if ((await btn.getAttribute("aria-expanded")) === "true") break;
+    await btn.click();
+    await page.waitForFunction((el) => el.getAttribute("aria-expanded") === "true", await btn.elementHandle(), { timeout: 2000 }).catch(() => {});
   }
-  const btn = page.locator(".gn-theme-btn:visible").first();
-  await btn.click();
-  if ((await btn.getAttribute("aria-expanded")) !== "true") throw new Error("ปุ่มธีมไม่เปิด (aria-expanded)");
+  if ((await btn.getAttribute("aria-expanded")) !== "true") throw new Error("ปุ่มเปิดสวิตช์ธีมไม่เปิด (aria-expanded)");
+  if (mobile) return page.locator('#gn-sheet [role="radiogroup"]');
   return page.locator('#gn-theme-panel [role="radiogroup"]').first();
 }
 
@@ -278,15 +282,19 @@ async function persistence(p, state, w) {
   const tag = `${p} [${state} @${w}]`;
   const ctx = await newCtx({ w, state, scheme: "light", stored: null });
   const page = await ctx.newPage();
+  let step = "เปิดหน้า";
   try {
     await open(page, p, state);
+    step = "เปิดสวิตช์";
     let group = await openSwitch(page, p, w);
     if ((await group.getAttribute("aria-label")) !== "ธีมสี") fail(`aria-label ของ radiogroup ${tag}`);
     const radios = group.locator('[role="radio"]');
     if ((await radios.count()) !== 3) fail(`ต้องมี radio 3 ตัว ${tag}`);
+    step = "กด มืด";
     await group.locator('[role="radio"][data-v="dark"]').click();
     let s = await themeState(page);
     if (!isDark(s) || s.pref !== "dark") fail(`กด "มืด" แล้วไม่มืดทันที ${tag}: ${JSON.stringify(s)}`);
+    step = "รีโหลด+เปิดสวิตช์";
     await page.reload({ waitUntil: "networkidle" });
     s = await themeState(page);
     group = await openSwitch(page, p, w);
@@ -300,6 +308,7 @@ async function persistence(p, state, w) {
     if (!isLight(s) || focused !== "light") fail(`คีย์บอร์ด ลูกศรซ้าย → สว่าง ${tag}: ${JSON.stringify(s)} focus=${focused}`);
     const tabStops = await group.locator('[role="radio"][tabindex="0"]').count();
     if (tabStops !== 1) fail(`roving tabindex ต้องมีจุดเดียว ${tag}: ${tabStops}`);
+    step = "กด ตามระบบ";
     // ตามระบบ → รีโหลด ระบบมืด → มืด
     await group.locator('[role="radio"][data-v="system"]').click();
     await page.emulateMedia({ colorScheme: "dark" });
@@ -308,7 +317,7 @@ async function persistence(p, state, w) {
     if (!isDark(s) || s.pref !== "system") fail(`"ตามระบบ" หลังรีโหลด (ระบบมืด) ไม่มืด ${tag}: ${JSON.stringify(s)}`);
     else ok(`จำค่า + คีย์บอร์ด + aria ${tag}`);
   } catch (e) {
-    fail(`สลับธีม ${tag}: ${mask(e.message).slice(0, 200)}`);
+    fail(`สลับธีม ${tag} ขั้น "${step}": ${mask(e.message).slice(0, 300)}`);
   } finally {
     await ctx.close();
   }
