@@ -29,6 +29,7 @@
 .hp .cn2-step-title { margin: 0; padding: 0; border: 0; font-size: 17px; font-weight: 700; line-height: 1.5; color: var(--c-text); }
 .cn2 .cn2-step-title::before { display: none; }
 .cn2-step-d { margin: 4px 0 0; font-size: 14px; line-height: 1.65; color: var(--text-dim); }
+.cn2-url-note { margin-top: 8px; overflow-wrap: anywhere; }
 .cn2 .copy-field { margin: 10px 0 0; max-width: none; }
 
 /* ---- วิธีต่อแต่ละแอป (พับไว้ ยกเว้น Claude) ---- */

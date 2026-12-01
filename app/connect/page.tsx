@@ -7,6 +7,7 @@ import CopyField from "@/components/CopyField";
 import SectionHeader from "@/components/home/SectionHeader";
 import ConnectKeyForm from "@/components/ConnectKeyForm";
 import GlossaryText from "@/components/GlossaryText";
+import { publicOrigin } from "@/lib/public-origin.mjs";
 import "../home.css";
 import "../utility.css";
 import "./connect.css";
@@ -47,9 +48,9 @@ const thTime = (utc: string | null) =>
 export default async function ConnectPage() {
   const email = (await auth())?.user?.email ?? null;
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto")?.split(",")[0] ?? (host.startsWith("localhost") ? "http" : "https");
-  const url = `${proto}://${host}/api/mcp`;
+  // origin ของเว็บที่เปิดอยู่ (production ที่เปิดผ่าน URL ราย deployment/localhost → โดเมนหลัก) ดู lib/public-origin.mjs
+  const origin = publicOrigin(h);
+  const url = `${origin}/api/mcp`;
   const connections = email && mcpAvailable ? await listConnections(email) : [];
   const keyCount = connections.filter((c) => c.kind === "key").length;
 
@@ -98,6 +99,7 @@ export default async function ConnectPage() {
               <div className="cn2-step-body">
                 <h3 className="cn2-step-title">คัดลอกที่อยู่นี้</h3>
                 <CopyField value={url} label="MCP server URL" />
+                <p className="cn2-step-d cn2-url-note">เป็นที่อยู่ของเว็บที่คุณเปิดอยู่ตอนนี้ ({new URL(origin).host})</p>
               </div>
             </li>
             <li>
