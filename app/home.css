@@ -75,7 +75,7 @@
 }
 .hp-path a:hover { color: var(--c-text); text-decoration: none; }
 .hp-path a:hover .hp-path-t { color: var(--c-green); text-decoration: underline; text-underline-offset: 4px; }
-.hp-path-n { font-size: var(--fs-small); font-weight: 700; color: var(--c-gold); }
+.hp-path-n { font-size: var(--fs-small); font-weight: 700; color: var(--c-gold-ink); }
 .hp-path-text { display: flex; flex-direction: column; min-width: 0; }
 .hp-path-t { font-size: 15px; font-weight: 600; line-height: 1.45; transition: color var(--t-fast) var(--ease); }
 .hp-path-d { font-size: var(--fs-small); line-height: 1.5; color: var(--c-muted); }
@@ -94,7 +94,7 @@
 .hp-read-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); }
 .hp-read-col { min-width: 0; padding-top: var(--sp-4); border-top: 1px solid var(--c-text); }
 .hp .hp-read-h { display: flex; align-items: baseline; gap: var(--sp-2); font-size: 16px; font-weight: 700; line-height: 1.45; color: var(--c-text); margin-bottom: var(--sp-3); }
-.hp-read-n { font-size: var(--fs-small); font-weight: 700; color: var(--c-gold); }
+.hp-read-n { font-size: var(--fs-small); font-weight: 700; color: var(--c-gold-ink); }
 .hp-gloss { margin: 0; display: grid; gap: var(--sp-3); }
 .hp-gloss > div { min-width: 0; }
 .hp-gloss dt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); }

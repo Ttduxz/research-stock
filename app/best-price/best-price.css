@@ -25,7 +25,7 @@
 .bp-page .rank-card { margin: 0; padding: var(--sp-5); border-radius: var(--r-md); border: 1px solid var(--c-border); background: var(--c-surface); }
 .bp-page .rank-card:hover { transform: none; box-shadow: 0 4px 14px rgba(23, 43, 36, 0.06); }
 .bp-page .rank-no { color: var(--c-forest); font-family: var(--f-sans); }
-.bp-page .rank-card:first-of-type .rank-no, .bp-page .rank-card:hover .rank-no { color: var(--c-gold); transform: none; }
+.bp-page .rank-card:first-of-type .rank-no, .bp-page .rank-card:hover .rank-no { color: var(--c-gold-ink); transform: none; }
 .bp-page .rank-id h3 { font-size: 20px; }
 .bp-page .rank-id h3 a { color: var(--c-forest); text-decoration: none; }
 .bp-page .rank-id h3 a:hover { color: var(--c-green); text-decoration: underline; }

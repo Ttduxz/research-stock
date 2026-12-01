@@ -79,12 +79,18 @@ body .disclaimer { color: var(--text-faint); }
   --c-bg: #f7f8f5;
   --c-surface: #ffffff;
   --c-forest: #172b24;
-  --c-green: #34785a;
+  /* เขียวหลัก — ใช้เป็นสีลิงก์/ป้ายตัวหนังสือด้วย จึงเข้มขึ้นเล็กน้อยจาก #34785a (4.4:1 บนพื้นสีอ่อน) ให้ ≥ 4.5:1 บนพื้นอ่อนทุกชั้น (QA r5 ข้อ 1) */
+  --c-green: #317456;
   --c-green-2: #6d947a;
   --c-gold: #d8a84e;
+  /* ทองสำหรับตัวหนังสือ (ตัวเลขลำดับ/อันดับ) — --c-gold บนพื้นสว่างได้แค่ 2:1 ใช้กับเส้น/จุดเท่านั้น · ตัวนี้ ≥ 4.5:1 บน --c-bg/--c-surface/--bg-sunken */
+  --c-gold-ink: #8a6520;
   --c-soft: #e8ede8;
   --c-border: #e2e7e1;
-  --c-muted: #78827b;
+  /* ข้อความรอง/ป้าย/คำอธิบายเล็ก — token กลางตัวเดียวของข้อความจาง (QA r5 ข้อ 1)
+     เดิม #78827b ได้ 3.7:1 บน --c-bg (ต่ำกว่า WCAG 4.5:1) → เข้มขึ้นในโทนเดิม ได้ ≥ 4.5:1 บนพื้นสว่างทุกชั้น
+     (--c-surface 5.6 · --c-bg 5.3 · --bg-sunken 5.0 · --c-soft 4.75) · ตรวจด้วย scripts/test-contrast.mjs */
+  --c-muted: #5f6a62;
   --c-text: #202923;
   /* ข้อความรอง (เข้มกว่า muted ให้ผ่าน contrast 4.5:1 กับเนื้อหายาว) */
   --c-text-2: #4d5850;
@@ -96,7 +102,7 @@ body .disclaimer { color: var(--text-faint); }
   --c-pending: #8a938d;
   /* เวอร์ชันตัวหนังสือบนพื้นสว่าง (เข้มขึ้นให้อ่านออก) */
   --c-confirmed-ink: #2b6a4e;
-  --c-weakened-ink: #8f6420;
+  --c-weakened-ink: #8a601e; /* เดิม #8f6420 = 4.3:1 บนพื้นอ่อน → ≥ 4.6:1 (QA r5 ข้อ 1) */
   --c-invalidated-ink: #a9443f;
   --c-confirmed-wash: #e6f0ea;
   --c-weakened-wash: #f6eedf;
@@ -156,7 +162,8 @@ body .disclaimer { color: var(--text-faint); }
   --border-strong: #c9d1ca;
   --text: var(--c-text);
   --text-dim: var(--c-text-2);
-  --text-faint: #6c766f;
+  /* ชุดเก่าชี้ token กลางตัวเดียวกัน (เดิมแยกค่า #6c766f = 4.2:1 บน --bg-sunken) */
+  --text-faint: var(--c-muted);
   --accent: var(--c-green);
   --accent-hover: #285f47;
   --accent-soft: #e3eee7;
@@ -222,6 +229,9 @@ h2 { border-top-color: var(--c-border); }
 .md table { display: block; max-width: 100%; overflow-x: auto; }
 
 /* ---- ตัวช่วยทั่วไป ---- */
+/* placeholder ทุกช่องใช้ token ข้อความรองตัวเดียวกัน (ค่าเริ่มต้นของ browser #757575 = 4.1:1 บน --bg-sunken) */
+::placeholder { color: var(--c-muted); opacity: 1; }
+
 .u-sr {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;

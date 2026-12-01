@@ -2642,7 +2642,8 @@ html:has(.wc-dialog[open]) { overflow: hidden; }
 .hv-delta { font-size: 12.5px; padding: 1px 7px; border-radius: 999px; }
 .hv-delta.is-up { color: var(--yellow); background: var(--yellow-soft); }
 .hv-delta.is-down { color: var(--green); background: var(--green-soft); }
-.hv-delta small { font-size: 11px; opacity: 0.8; }
+/* ไม่ลด opacity ตัวหนังสือ (ทำให้คอนทราสต์ต่ำกว่า 4.5:1 · QA r5 ข้อ 1) */
+.hv-delta small { font-size: 11px; }
 
 /* ---- flow ---- */
 .hv-flow-scroll { margin: 0 -6px; padding: 0 6px; }
