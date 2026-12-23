@@ -10,6 +10,7 @@
  */
 import { applySchema } from "./schema.mjs";
 import { openDb } from "./db-client.mjs";
+import { countsAsFullRunSql } from "./run-type.mjs";
 
 const args = process.argv.slice(2);
 // ค่าปกติตัด summary_md/key_points ออก (ยาวและซ้ำกับ thesis_md) — reviewer ต้องการ "ข้อความที่ต้องตัดสิน" ไม่ใช่รายงานทั้งฉบับ
@@ -42,12 +43,14 @@ try {
   }
 
   const runs = await all(
-    `SELECT id, run_date, run_type, price_at_run, summary_md FROM research_runs
+    `SELECT id, run_date, run_type, price_at_run, summary_md,
+            ${countsAsFullRunSql()} AS counts_as_full
+     FROM research_runs
      WHERE ticker = ? ORDER BY run_date DESC, id DESC`,
     [ticker]
   );
   const lastRun = runs[0] ?? null;
-  const lastFull = runs.find((r) => (r.run_type ?? "full") === "full") ?? null;
+  const lastFull = runs.find((r) => Number(r.counts_as_full) === 1) ?? null;
 
   // ทฤษฎี/ผลวิเคราะห์/แผนเข้าซื้อ อาจไม่ได้อยู่ในรอบล่าสุด (รอบติดตามที่ยืนยันเดิมจะไม่สร้างใหม่)
   // → ใช้ของรอบล่าสุดที่ *มี* จริง เพราะนั่นคือความเห็นที่ยังถืออยู่

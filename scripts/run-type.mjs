@@ -11,6 +11,17 @@
  */
 export const RUN_TYPES = ["full", "update"];
 
+/**
+ * นิยาม "นับเป็น full run" สำหรับตัวนับ "N สัปดาห์ตั้งแต่ full run" (price-delta / prev-context) — ที่เดียว
+ * เงื่อนไข SQL บนแถว research_runs: run_type full (หรือว่าง = แถวก่อนมีคอลัมน์)
+ * หรือ update ที่มีทั้ง analyses และ theories ของรอบตัวเอง (แถวเก่าจากบั๊ก --review ที่รัน pipeline เต็มจริง)
+ * @param {string} t ชื่อตารางหรือ alias ของ research_runs ใน query
+ */
+export const countsAsFullRunSql = (t = "research_runs") =>
+  `(COALESCE(${t}.run_type, 'full') = 'full' OR (${t}.run_type = 'update'
+    AND EXISTS (SELECT 1 FROM analyses fa WHERE fa.run_id = ${t}.id)
+    AND EXISTS (SELECT 1 FROM theories ft WHERE ft.run_id = ${t}.id)))`;
+
 export function bundleRunMeta({ reviewId = null, runType = null } = {}) {
   const type = runType ?? "full";
   if (!RUN_TYPES.includes(type)) {
