@@ -1,15 +1,28 @@
 /**
  * ประกอบผลจาก 3 ทีม (research.json + analysis.json + theories.json) เป็น bundle.json
- * Usage: node scripts/assemble-bundle.mjs <run-dir> [run_date] [--review=<review_id>|--review=latest]
- *   --review=<id>      รอบนี้เกิดจาก reviewer ยกธง → run_type "update" + review_id (ดู ingest.mjs)
+ * Usage: node scripts/assemble-bundle.mjs <run-dir> [run_date] [--review=<review_id>|--review=latest] [--run-type=full|update]
+ *   --review=<id>      รอบนี้เกิดจาก reviewer ยกธง → ผูก review_id (ดู ingest.mjs) · run_type ยังเป็น "full"
+ *                      (แก้ 2026-12-23: เดิมตั้ง "update" ให้เอง ทำให้ตัวนับสัปดาห์ตั้งแต่ full run ผิด — ดู run-type.mjs)
  *   --review=latest    หยิบ id ของรอบทบทวนล่าสุดของ ticker จาก DB ให้เอง (ต้อง stance=escalate)
+ *   --run-type=update  ระบุเองเมื่อรอบนี้ไม่ใช่ pipeline เต็มจริง (ต้องคู่กับ --review)
  * ปฏิเสธ research.json ที่ coverage.status ยังไม่ complete — งานค้นครึ่งเดียวห้ามกลายเป็นรายงาน
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { bundleRunMeta, RUN_TYPES } from "./run-type.mjs";
 
 const args = process.argv.slice(2);
 const reviewArg = args.find((a) => a.startsWith("--review="));
+const runTypeArg = args.find((a) => a.startsWith("--run-type="));
+const runType = runTypeArg ? runTypeArg.slice("--run-type=".length) : null;
+if (runType != null && !RUN_TYPES.includes(runType)) {
+  console.error(`✖ --run-type ต้องเป็น ${RUN_TYPES.join(" | ")} (ได้ "${runType}")`);
+  process.exit(1);
+}
+if (runType === "update" && !reviewArg) {
+  console.error(`✖ --run-type=update ต้องคู่กับ --review=<id>|latest`);
+  process.exit(1);
+}
 const positional = args.filter((a) => !a.startsWith("--"));
 const dir = positional[0];
 if (!dir) {
@@ -71,7 +84,7 @@ const bundle = {
     summary_md: theoriesFile.summary_md ?? null,
     details: research.details ?? null,
     entry_plan: entryPlan,
-    ...(reviewId ? { run_type: "update", review_id: reviewId } : {}),
+    ...bundleRunMeta({ reviewId, runType }),
   },
   research_items: research.research_items ?? [],
   analysis,
