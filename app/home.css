@@ -89,26 +89,51 @@
 .hp-hero-meta dt { font-size: var(--fs-meta); color: var(--c-muted); }
 .hp-hero-meta dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; color: var(--c-text); }
 
-/* ---------- 1ข. หน้าแรก (inbox 2026-12-30-home-hero-trustflow): หัวเรื่องใหญ่ + ลายเส้นจากข้อมูล + แผงผลตรวจในจอแรก
-   /login ยังใช้ .hp-hero แบบแถบขาวเดิม ---------- */
+/* ---------- 1ข. หน้าแรก (inbox 2026-12-30-home-hero-trustflow · เจ้าของเลือก "แบบ B"):
+   แถบเขียวเข้มเต็มจอ + แท่งข้อมูลจริงเป็นฉากหลัง + แผงผลตรวจเกยขึ้นมาในจอแรก
+   /login ยังใช้ .hp-hero แบบแถบขาวเดิม · html มี overflow-x: clip (globals.css) จึงขยายด้วย 50vw ได้ไม่เกิดแถบเลื่อน ---------- */
 .hp-hero--home {
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: var(--sp-7);
-  padding: 56px 0 0; background: none; box-shadow: none; clip-path: none;
+  --lap: 112px; /* ระยะที่แผงเกยขึ้นมาบนแถบเขียว = ความสูงของพื้นใต้ฐานแท่ง */
+  display: block;
+  margin-inline: calc(50% - 50vw); padding: 64px calc(50vw - 50%) var(--lap);
+  background: var(--c-hero-bg); box-shadow: none; clip-path: none;
 }
-.hp-hero--home .hp-hero-main { padding-bottom: var(--sp-7); }
-.hp .hp-hero--home .hp-hero-title { font-size: clamp(30px, 4vw, 50px); line-height: 1.3; max-width: none; }
+.hp-hero--home .hp-hero-main { position: relative; z-index: 1; padding-bottom: 56px; }
+.hp-hero--home .hp-kicker { color: var(--c-footer-accent); }
+.hp .hp-hero--home .hp-hero-title { font-size: clamp(30px, 4.8vw, 68px); line-height: 1.26; max-width: none; color: var(--c-footer-strong); }
 /* สองวลี = สองบรรทัด ไม่ตัดกลางวลี */
-.hp-hero--home .hp-hero-em { display: block; }
-/* แท่งยืนบนขอบบนของแผง — ไม่ให้แผงบังขีด (จำนวนขีด = จำนวนข้อจริง) */
-.hp-sky { margin: 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sp-3); padding-right: var(--r-lg); /* พ้นมุมโค้งของแผง */ }
-.hp-sky figcaption { font-size: var(--fs-meta); line-height: 1.6; color: var(--c-muted); text-align: right; }
-.hp-sky-key { font-weight: 600; color: var(--c-confirmed-ink); }
-.hp-sky svg { display: block; width: 100%; height: auto; max-height: 300px; }
-.hp-sky-ok { stroke: var(--c-green-2); }
-.hp-sky-rest { stroke: var(--border-strong); }
+.hp-hero--home .hp-hero-em { display: block; color: var(--c-footer-accent); }
+.hp-hero--home .hp-hero-lede { color: var(--c-footer-text); }
+.hp-hero--home .ui-btn-primary { background: var(--c-hero-btn); color: var(--c-hero-btn-ink); }
+.hp-hero--home .ui-btn-primary:hover { background: var(--c-hero-btn-hover); color: var(--c-hero-btn-ink); }
+.hp-hero--home .ui-btn-ghost { background: var(--c-hero-bg); color: var(--c-footer-strong); border-color: var(--c-green-2); }
+.hp-hero--home .ui-btn-ghost:hover { border-color: var(--c-footer-strong); }
+.hp-hero--home :focus-visible { outline-color: var(--c-footer-strong); }
+
+/* จอเตี้ย (โน้ตบุ๊ก 1280x720): ย่อหัวให้ "X ใน 10" ยังอยู่ในจอแรก */
+@media (min-width: 1025px) and (max-height: 800px) {
+  .hp-hero--home { padding-top: 40px; }
+  .hp-hero--home .hp-hero-main { padding-bottom: 40px; }
+  .hp .hp-hero--home .hp-hero-title { font-size: clamp(30px, 4.4vw, 54px); }
+  .hp-hero--home .hp-sky figcaption { top: 40px; }
+}
+
+/* แท่งยืนบนขอบบนของแผง — แผงไม่บังขีด (จำนวนขีด = จำนวนข้อจริง) · ครึ่งซ้ายจางลงให้ตัวหนังสืออ่านง่าย */
+.hp-sky { position: absolute; inset: 0 0 var(--lap); margin: 0; }
+.hp-sky figcaption {
+  position: absolute; top: 64px; right: max(var(--gutter), calc(50vw - var(--w-main) / 2 + var(--gutter)));
+  font-size: var(--fs-meta); line-height: 1.6; color: var(--c-footer-text-2);
+}
+.hp-sky-key { font-weight: 600; color: var(--c-footer-accent); }
+.hp-sky svg {
+  position: absolute; left: 0; bottom: 0; display: block; width: 100%; height: min(256px, 60%);
+  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3) 48%, #000 74%); mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.3) 48%, #000 74%);
+}
+.hp-sky-ok { stroke: var(--c-hero-ok); }
+.hp-sky-rest { stroke: var(--c-hero-rest); }
 
 .hp-panel {
-  position: relative; margin-top: 0; padding: var(--sp-6) var(--sp-7);
+  position: relative; z-index: 2; margin-top: -112px; padding: var(--sp-6) var(--sp-7);
   background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg);
 }
 .hp-panel .hp-perf-card { padding: 0; border: 0; border-radius: 0; background: none; }
@@ -363,9 +388,9 @@
   .hp-hero { grid-template-columns: minmax(0, 1fr); padding-top: var(--sp-7); }
   .hp .hp-hero-title { max-width: 22ch; }
   .hp-path { align-self: stretch; }
-  .hp-hero--home { grid-template-columns: minmax(0, 1fr); padding-top: var(--sp-6); }
-  .hp-hero--home .hp-hero-main { padding-bottom: var(--sp-6); }
-  .hp-sky { display: none; }
+  .hp-hero--home { padding-top: var(--sp-7); }
+  .hp-hero--home .hp-hero-main { padding-bottom: var(--sp-7); }
+  .hp-sky figcaption { top: var(--sp-7); right: var(--gutter); }
   .hp-panel { padding: var(--sp-6); }
   .hp-read-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hp-read-rules { grid-column: 1 / -1; }
@@ -384,7 +409,10 @@
 @media (max-width: 640px) {
   .hp-sec { margin-top: var(--sp-8); }
   .hp-hero { padding: var(--sp-6) 0 var(--sp-5); gap: var(--sp-5); }
-  .hp-hero--home { padding: var(--sp-5) 0 0; }
+  /* มือถือ: ไม่มีแท่ง (50 แท่งเหลือแท่งละ ~5px อ่านไม่ออก และดัน "X ใน 10" ตกจอแรก) */
+  .hp-hero--home { --lap: 48px; padding: var(--sp-5) calc(50vw - 50%) var(--lap); }
+  .hp-hero--home .hp-hero-main { padding-bottom: var(--sp-5); }
+  .hp-sky { display: none; }
   .hp-hero-lede { font-size: 16px; }
   .hp-hero-cta .ui-btn { flex: 1 1 140px; }
   .hp-hero-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-4); }
@@ -393,7 +421,7 @@
   .hp-read { margin-top: var(--sp-7); }
   .hp-read-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
   .hp-perf-card { padding: var(--sp-5) var(--sp-4); border-radius: var(--r-md); }
-  .hp-panel { margin-top: 0; padding: var(--sp-5) var(--sp-4); border-radius: var(--r-md); }
+  .hp-panel { margin-top: -48px; padding: var(--sp-5) var(--sp-4); border-radius: var(--r-md); }
   .hp-panel .hp-perf-card { padding: 0; }
   .hp-index .hp-path ol { grid-template-columns: minmax(0, 1fr); }
   .hp-index .hp-path li + li { border-top: 1px solid var(--c-soft); }

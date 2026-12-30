@@ -30,7 +30,7 @@ export default function HeroSkyline({ bars }: { bars: SkylineBar[] }) {
       <figcaption>
         1 แท่ง = 1 บริษัท · 1 ขีด = 1 สมมติฐานหลัก · <span className="hp-sky-key">ขีดเขียว</span> = ยืนยันแล้ว
       </figcaption>
-      <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true" strokeWidth={WIDTH} strokeDasharray={`${TICK} ${FLOOR - TICK}`}>
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true" strokeWidth={WIDTH} strokeDasharray={`${TICK} ${FLOOR - TICK}`}>
         <path className="hp-sky-ok" d={line(() => 0, (b) => b.confirmed)} />
         <path className="hp-sky-rest" d={line((b) => b.confirmed, (b) => b.total)} />
       </svg>

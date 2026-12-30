@@ -145,6 +145,14 @@ body .disclaimer { color: var(--text-faint); }
   --c-footer-strong: #ffffff;
   --c-footer-accent: #9cc4ad;
 
+  /* ---- hero หน้าแรก (พื้นเขียวเข้มทั้งสองธีม · ตัวหนังสือใช้ --c-footer-* ชุดเดียวกัน) ---- */
+  --c-hero-bg: #172b24;
+  --c-hero-ok: #6fbf93;
+  --c-hero-rest: #45665a;
+  --c-hero-btn: #ffffff;
+  --c-hero-btn-hover: #e3eee7;
+  --c-hero-btn-ink: #172b24;
+
   /* ---- ตัวอักษร (brief 4.2) — Inter สำหรับอังกฤษ/ตัวเลข, Anuphan สำหรับไทย ---- */
   --f-sans: var(--font-inter), var(--font-anuphan), "Noto Sans Thai", "Segoe UI", system-ui, sans-serif;
   --fs-page: clamp(30px, 4vw, 40px);
@@ -398,6 +406,10 @@ html.theme-switching, html.theme-switching *, html.theme-switching *::before, ht
   --c-link-line: rgba(116, 196, 154, 0.4);
   --c-selection: #2c5a44;
   --c-footer-bg: #0a0f0d;
+  --c-hero-bg: #16302a;
+  --c-hero-btn: #256048;
+  --c-hero-btn-hover: #1f523d;
+  --c-hero-btn-ink: #ffffff;
   /* ชุดเก่า (globals.css) ที่ไม่ได้ชี้ --c-* */
   --accent-hover: #93d4b1;
   --accent-soft: #1a2c23;
@@ -460,6 +472,10 @@ html.theme-switching, html.theme-switching *, html.theme-switching *::before, ht
     --c-link-line: rgba(116, 196, 154, 0.4);
     --c-selection: #2c5a44;
     --c-footer-bg: #0a0f0d;
+    --c-hero-bg: #16302a;
+    --c-hero-btn: #256048;
+    --c-hero-btn-hover: #1f523d;
+    --c-hero-btn-ink: #ffffff;
     /* ชุดเก่า (globals.css) ที่ไม่ได้ชี้ --c-* */
     --accent-hover: #93d4b1;
     --accent-soft: #1a2c23;

@@ -3,8 +3,8 @@ import HeroSkyline, { type SkylineBar } from "@/components/home/HeroSkyline";
 
 /**
  * Hero — headline / supporting text / CTA ตามที่เจ้าของกำหนดใน docs/design-brief.md 6.1 (ห้ามแก้ถ้อยคำเอง)
- * แนวสิ่งพิมพ์ (inbox 2026-12-30-home-hero-trustflow): หัวเรื่องใหญ่ ที่ว่างเยอะ · ฝั่งขวาเป็นลายเส้นจากข้อมูลจริง
- * แผงผลตรวจ (ResearchPerformance panel) ต่อท้ายทันทีให้เห็นในจอแรก · สารบัญและวันที่อยู่ PageIndex ใต้แผง
+ * แถบเขียวเข้มเต็มจอ (inbox 2026-12-30-home-hero-trustflow แบบ B): หัวเรื่องใหญ่ ฉากหลังเป็นแท่งจากข้อมูลจริง
+ * แผงผลตรวจ (ResearchPerformance panel) เกยขึ้นมาให้เห็นในจอแรก · สารบัญและวันที่อยู่ PageIndex ใต้แผง
  */
 export default function Hero({ bars }: { bars: SkylineBar[] }) {
   return (
