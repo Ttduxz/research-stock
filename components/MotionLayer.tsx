@@ -310,7 +310,8 @@ export default function MotionLayer() {
 
       document.querySelectorAll<HTMLElement>(".chart-card").forEach((el) => {
         if (el.dataset.chart !== undefined) return;
-        if (givingUp && !isHydrated(el)) {
+        // ผู้ใช้เห็นกราฟนี้อยู่แล้ว (HTML จาก server แสดงครบ) — ซ่อนแล้วงอกใหม่จะดูวูบ จึงปล่อยให้แสดงต่อ
+        if ((givingUp && !isHydrated(el)) || (isHydrated(el) && inViewport(el))) {
           el.dataset.chart = "";
           el.dataset.chartIn = ""; // แท่งกราฟแสดงเต็มทันที ไม่มีอนิเมชัน
           return;
