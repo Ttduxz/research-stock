@@ -2,7 +2,7 @@
 /**
  * เนื้อหาต้องไม่ค้างซ่อน (inbox 2026-12-30-home-hero-trustflow งาน 2 · docs/hallmark-audit-2026-12-30.md กอง ก ข้อ 1–4)
  * รันแบบ "ไม่เปิด" reduced motion โดยตั้งใจ — เทสอื่นใช้ reducedMotion: "reduce" จึงมองไม่เห็นบั๊กชุดนี้
- *   1) /stock/[ticker]: จุด bear/base/bull เส้นราคา แถบโซน และแถบ margin ต้องเห็น
+ *   1) /stock/[ticker]: จุด bear/base/bull เส้นราคา แถบโซน และแถบ margin ต้องเห็น · แถบ margin ยาวเท่าตัวเลข (เต็ม = 100%)
  *   2) /insights/[slug]: ศัพท์ .gl ตอนโฟกัสด้วยคีย์บอร์ดต้องมี outline
  *   3) /insights/[slug]: ภาพต้องแสดงค่าจริงแม้ bundle ไม่โหลด
  *   4) /stock/[ticker]: กราฟการเงินต้องแสดงแม้ bundle ไม่โหลด
@@ -68,6 +68,17 @@ try {
     async () => {
       const { ctx, page } = await open(browser, STOCK, false);
       await hidden(page, "หน้าหุ้น", [[".ladder-dot"], [".ladder-price"], [".ladder-zone"], [".meter .fill"]]);
+      const meters = await page.evaluate(() =>
+        [...document.querySelectorAll(".meter")].map((m) => ({
+          pct: parseFloat(m.querySelector(".meter-top b").textContent),
+          bar: (m.querySelector(".fill").getBoundingClientRect().width / m.querySelector(".track").getBoundingClientRect().width) * 100,
+        }))
+      );
+      for (const m of meters) {
+        const want = Math.min(100, Math.max(0, m.pct));
+        console.log(`แถบ margin ${m.pct}%: ยาว ${m.bar.toFixed(1)}%`);
+        if (!(Math.abs(m.bar - want) <= 1)) failures.push(`แถบ margin ${m.pct}% ยาว ${m.bar.toFixed(1)}% ไม่ตรงตัวเลข`);
+      }
       await ctx.close();
     },
     async () => {

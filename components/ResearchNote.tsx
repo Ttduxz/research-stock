@@ -131,8 +131,9 @@ export function BusinessNote({ details }: { details: RunDetails }) {
                       <span>{s.margin_label ?? "Margin"}</span>
                       <b>{s.margin_pct}%</b>
                     </div>
+                    {/* เต็มแถบ = 100% — ความยาวต้องตรงกับตัวเลข (เดิมคูณ 2.5 ทำให้ ≥40% เต็มเท่ากันหมด) */}
                     <div className="track">
-                      <div className="fill" style={{ width: `${Math.min(100, Math.max(0, s.margin_pct) * 2.5)}%` }} />
+                      <div className="fill" style={{ width: `${Math.min(100, Math.max(0, s.margin_pct))}%` }} />
                     </div>
                   </div>
                 )}
