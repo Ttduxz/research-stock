@@ -13,6 +13,7 @@ import { sectorGroup, currencyCode } from "@/lib/sectors";
 import { segmentsOfHint, segmentLabel } from "@/lib/segments";
 import { quotesWithin, dbPriceOf, fmtDay, fmtDate } from "@/lib/stock-price";
 import Hero from "@/components/home/Hero";
+import PageIndex from "@/components/home/PageIndex";
 import ReadGuide from "@/components/home/ReadGuide";
 import ResearchPerformance from "@/components/home/ResearchPerformance";
 import StockGrid, { type StockCardData } from "@/components/home/StockGrid";
@@ -61,7 +62,7 @@ const maxDate = (ds: (string | null | undefined)[]) =>
 
 /**
  * หน้าแรก / Market Overview (docs/design-brief.md ข้อ 6 + inbox 2026-11-30-home-review-r2)
- * ลำดับ: บอกว่าทำอะไร → อ่านผลอย่างไร → ผลตรวจย้อนหลัง → พาไปหุ้น / Insights / รอบทบทวนล่าสุด / วิธีวิจัย
+ * ลำดับ (inbox 2026-12-30-home-hero-trustflow): บอกว่าทำอะไร → แผงผลตรวจย้อนหลังในจอแรก → สารบัญ → อ่านผลอย่างไร → พาไปหุ้น / Insights / รอบทบทวนล่าสุด / วิธีวิจัย
  *
  * วันที่ (ข้อ 7) — มีสองชนิด แสดงแยกป้ายเสมอ ไม่รวมเป็น "วิจัยล่าสุด" อันเดียว:
  *   "รายงานฉบับล่าสุด" = research_runs.run_date · "รอบทบทวนล่าสุด" = reviews.review_date
@@ -98,6 +99,12 @@ export default async function HomePage() {
     else if (r.status === "broken") t.broken++;
     byTicker.set(r.ticker, t);
   }
+  // ---- ลายเส้นใน hero: 1 แท่งต่อบริษัท จากแถวชุดเดียวกับผลตรวจ ----
+  const totals = new Map<string, number>();
+  for (const r of thesisRows) totals.set(r.ticker, (totals.get(r.ticker) ?? 0) + 1);
+  const bars = [...totals]
+    .map(([ticker, total]) => ({ ticker, total, confirmed: byTicker.get(ticker)?.confirmed ?? 0 }))
+    .sort((a, b) => a.ticker.localeCompare(b.ticker));
   const newest = (s: (typeof stocks)[number]) => maxDate([s.latest_run_date, s.latest_review_date]) ?? "";
   const picked = [...stocks]
     .sort((a, b) => newest(b).localeCompare(newest(a)) || a.ticker.localeCompare(b.ticker))
@@ -166,15 +173,16 @@ export default async function HomePage() {
 
   return (
     <div className="hp">
-      <Hero
+      <Hero bars={bars} />
+      {trackRows.length > 0 && (
+        <ResearchPerformance panel thesis={thesis} riskTotal={riskTotal} asOf={checkedAsOf ? fmtDate(checkedAsOf) : null} />
+      )}
+      <PageIndex
         companies={stocks.length}
         lastReport={lastReport ? fmtDate(lastReport) : null}
         lastReview={lastReview ? fmtDate(lastReview) : null}
       />
       <ReadGuide />
-      {trackRows.length > 0 && (
-        <ResearchPerformance thesis={thesis} riskTotal={riskTotal} asOf={checkedAsOf ? fmtDate(checkedAsOf) : null} />
-      )}
       <StockGrid stocks={cards} total={stocks.length} />
       <InsightsSection items={insightCards} total={hints.length} />
       <UpdatesFeed

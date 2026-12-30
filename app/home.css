@@ -89,6 +89,35 @@
 .hp-hero-meta dt { font-size: var(--fs-meta); color: var(--c-muted); }
 .hp-hero-meta dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; color: var(--c-text); }
 
+/* ---------- 1ข. หน้าแรก (inbox 2026-12-30-home-hero-trustflow): หัวเรื่องใหญ่ + ลายเส้นจากข้อมูล + แผงผลตรวจในจอแรก
+   /login ยังใช้ .hp-hero แบบแถบขาวเดิม ---------- */
+.hp-hero--home {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: var(--sp-7);
+  padding: 56px 0 0; background: none; box-shadow: none; clip-path: none;
+}
+.hp-hero--home .hp-hero-main { padding-bottom: var(--sp-7); }
+.hp .hp-hero--home .hp-hero-title { font-size: clamp(30px, 4vw, 50px); line-height: 1.3; max-width: none; }
+/* สองวลี = สองบรรทัด ไม่ตัดกลางวลี */
+.hp-hero--home .hp-hero-em { display: block; }
+/* แท่งยืนบนขอบบนของแผง — ไม่ให้แผงบังขีด (จำนวนขีด = จำนวนข้อจริง) */
+.hp-sky { margin: 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sp-3); padding-right: var(--r-lg); /* พ้นมุมโค้งของแผง */ }
+.hp-sky figcaption { font-size: var(--fs-meta); line-height: 1.6; color: var(--c-muted); text-align: right; }
+.hp-sky-key { font-weight: 600; color: var(--c-confirmed-ink); }
+.hp-sky svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.hp-sky-ok { stroke: var(--c-green-2); }
+.hp-sky-rest { stroke: var(--border-strong); }
+
+.hp-panel {
+  position: relative; margin-top: 0; padding: var(--sp-6) var(--sp-7);
+  background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg);
+}
+.hp-panel .hp-perf-card { padding: 0; border: 0; border-radius: 0; background: none; }
+
+.hp-index { margin-top: var(--sp-7); }
+.hp-index .hp-path ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 var(--sp-5); }
+.hp-index .hp-path li + li { border-top: 0; }
+.hp-index .hp-path a { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+
 /* ---------- 2. อ่านผลวิจัยอย่างไร ---------- */
 .hp-read { margin-top: var(--sp-8); }
 .hp-read-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); }
@@ -320,6 +349,8 @@
 
 /* ---------- desktop แคบ: วิธีวิจัยเป็นรายการแนวตั้ง ---------- */
 @media (max-width: 1199px) {
+  .hp-index .hp-path ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hp-index .hp-path a { grid-template-columns: 28px minmax(0, 1fr); gap: var(--sp-3); }
   .hp-how { padding: var(--sp-7) var(--sp-6); }
   .hp-steps { grid-template-columns: minmax(0, 1fr); gap: 0; max-width: var(--w-read); }
   .hp-step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: var(--sp-4); padding-bottom: var(--sp-5); }
@@ -332,6 +363,10 @@
   .hp-hero { grid-template-columns: minmax(0, 1fr); padding-top: var(--sp-7); }
   .hp .hp-hero-title { max-width: 22ch; }
   .hp-path { align-self: stretch; }
+  .hp-hero--home { grid-template-columns: minmax(0, 1fr); padding-top: var(--sp-6); }
+  .hp-hero--home .hp-hero-main { padding-bottom: var(--sp-6); }
+  .hp-sky { display: none; }
+  .hp-panel { padding: var(--sp-6); }
   .hp-read-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hp-read-rules { grid-column: 1 / -1; }
   .hp-perf-card { grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
@@ -349,6 +384,7 @@
 @media (max-width: 640px) {
   .hp-sec { margin-top: var(--sp-8); }
   .hp-hero { padding: var(--sp-6) 0 var(--sp-5); gap: var(--sp-5); }
+  .hp-hero--home { padding: var(--sp-5) 0 0; }
   .hp-hero-lede { font-size: 16px; }
   .hp-hero-cta .ui-btn { flex: 1 1 140px; }
   .hp-hero-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-4); }
@@ -357,6 +393,10 @@
   .hp-read { margin-top: var(--sp-7); }
   .hp-read-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
   .hp-perf-card { padding: var(--sp-5) var(--sp-4); border-radius: var(--r-md); }
+  .hp-panel { margin-top: 0; padding: var(--sp-5) var(--sp-4); border-radius: var(--r-md); }
+  .hp-panel .hp-perf-card { padding: 0; }
+  .hp-index .hp-path ol { grid-template-columns: minmax(0, 1fr); }
+  .hp-index .hp-path li + li { border-top: 1px solid var(--c-soft); }
   .hp-perf-claim { font-size: 17px; }
   .hp-legends { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); }
   .hp-stocks { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }

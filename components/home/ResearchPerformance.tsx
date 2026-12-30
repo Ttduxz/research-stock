@@ -22,6 +22,7 @@ export default function ResearchPerformance({
   riskTotal,
   asOf,
   link = true,
+  panel = false,
 }: {
   thesis: Tally;
   riskTotal: number;
@@ -29,12 +30,14 @@ export default function ResearchPerformance({
   asOf: string | null;
   /** ลิงก์ "ดูผลงานย้อนหลังทั้งหมด" — หน้า /login ปิด (ยังไม่ login เปิด /track-record ไม่ได้) */
   link?: boolean;
+  /** หน้าแรก: ทั้ง section เป็นแผงขาวต่อท้าย hero (เห็นในจอแรก) · /login ใช้แบบเดิม */
+  panel?: boolean;
 }) {
   const enough = thesis.confirmRate != null && thesis.resolved >= MIN_RESOLVED;
   const pending = thesis.counts["too-early"];
 
   return (
-    <section className="hp-sec hp-perf" id="record" aria-labelledby="hp-perf-title">
+    <section className={`hp-sec hp-perf${panel ? " hp-panel" : ""}`} id="record" aria-labelledby="hp-perf-title">
       <SectionHeader
         id="hp-perf-title"
         eyebrow="ผลตรวจที่ผ่านมา"
