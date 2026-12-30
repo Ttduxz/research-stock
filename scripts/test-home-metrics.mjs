@@ -190,6 +190,15 @@ try {
     eq("อัตรายืนยัน", page6.eqPct, `${Math.round((t.confirmed / t.resolved) * 100)}%`);
     if (H.big) eq("X ใน 10", H.big.replace(/\s+/g, " "), `${Math.round((t.confirmed / t.resolved) * 10)} ใน 10`);
   }
+  // วงแสงบนสุด: 1 ขีด = สมมติฐานหลัก 1 ข้อ — นับจากความยาวเส้นจริงหารระยะต่อขีด
+  const arc = await page.evaluate(() => {
+    const unit = (document.querySelector(".hp-arc [stroke-dasharray]")?.getAttribute("stroke-dasharray") ?? "").split(" ").reduce((a, v) => a + Number(v), 0);
+    const ticks = (q) => [...document.querySelectorAll(q)].reduce((a, e) => a + Math.round(e.getTotalLength() / unit), 0);
+    return { ok: ticks(".hp-arc-ok"), all: ticks(".hp-arc-ok") + ticks(".hp-arc-rest") };
+  });
+  console.log(`วงแสง hero: ขีดเขียว ${arc.ok} · ทั้งหมด ${arc.all}`);
+  eq("วงแสง hero ขีดเขียว", arc.ok, t.confirmed);
+  eq("วงแสง hero ขีดทั้งหมด", arc.all, t.total);
   check((H.note ?? "").includes(`ความเสี่ยงที่เตือนไว้ ${D.riskTotal.toLocaleString("en-US")} ข้อ`), `จำนวนความเสี่ยงที่ไม่นับรวมไม่ตรง DB ${D.riskTotal}`);
   check((H.desc ?? "").includes(`ข้อมูล ณ รอบทบทวน ${fmtDate(D.thesisAsOf)}`), `"ข้อมูล ณ รอบทบทวน" ไม่ตรง ${fmtDate(D.thesisAsOf)}`);
   // ป้ายวันที่แยกกัน
