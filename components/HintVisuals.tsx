@@ -22,8 +22,17 @@ import type {
 export default function HintVisualFigure({ visual }: { visual: HintVisual }) {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "0px 0px -12% 0px" });
-  const reduced = useReducedMotionSafe();
-  const go = inView || !!reduced;
+  // HTML จาก server แสดงค่าจริงเสมอ (สคริปต์ไม่ทำงาน = ยังอ่านภาพได้)
+  // หลัง mount: ภาพที่ยังอยู่ใต้จอเท่านั้นที่ถูกรีเซ็ต (key เปลี่ยน → mount ใหม่) เพื่อเล่น animation ตอนเลื่อนถึง
+  const [anim, setAnim] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (el.getBoundingClientRect().top >= window.innerHeight) setAnim(true);
+  }, []);
+  const go = !anim || inView;
+  const key = anim ? "anim" : "static";
 
   return (
     <figure className={`hv type-${visual.type}`} ref={ref} data-visual={visual.id}>
@@ -31,11 +40,11 @@ export default function HintVisualFigure({ visual }: { visual: HintVisual }) {
         <span className="hv-kind">{KIND_LABEL[visual.type]}</span>
         <span className="hv-title">{visual.title}</span>
       </figcaption>
-      {visual.type === "bars" && <Bars v={visual} go={go} />}
-      {visual.type === "compare" && <Compare v={visual} go={go} />}
-      {visual.type === "flow" && <Flow v={visual} go={go} />}
-      {visual.type === "scale" && <Scale v={visual} go={go} />}
-      {visual.type === "timeline" && <Timeline v={visual} go={go} />}
+      {visual.type === "bars" && <Bars key={key} v={visual} anim={anim} go={go} />}
+      {visual.type === "compare" && <Compare key={key} v={visual} anim={anim} go={go} />}
+      {visual.type === "flow" && <Flow key={key} v={visual} anim={anim} go={go} seen={inView} />}
+      {visual.type === "scale" && <Scale key={key} v={visual} anim={anim} go={go} />}
+      {visual.type === "timeline" && <Timeline key={key} v={visual} anim={anim} go={go} />}
       <div className="hv-read">
         <span className="hv-read-k">อ่านภาพ</span>
         <Inline md={visual.read_md} />
@@ -79,13 +88,12 @@ function fmtNum(n: number) {
   return (n < 0 ? "-" : "") + s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-/** นับเลขขึ้นจาก 0 → target เมื่อ go เป็นจริง (ease-out) — คืนค่าปัจจุบัน */
-function useCountUp(target: number, go: boolean, delay = 0, duration = 900) {
-  const reduced = useReducedMotionSafe();
-  const [v, setV] = useState(reduced ? target : 0);
+/** anim: นับเลขขึ้นจาก 0 → target เมื่อ go เป็นจริง (ease-out) · ไม่ anim: ค่าจริงตลอด — คืนค่าปัจจุบัน */
+function useCountUp(target: number, anim: boolean, go: boolean, delay = 0, duration = 900) {
+  const [v, setV] = useState(anim ? 0 : target);
   useEffect(() => {
     if (!go) return;
-    if (reduced) {
+    if (!anim) {
       setV(target);
       return;
     }
@@ -105,12 +113,12 @@ function useCountUp(target: number, go: boolean, delay = 0, duration = 900) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [go, target, delay, duration, reduced]);
+  }, [go, target, delay, duration, anim]);
   return v;
 }
 
-function CountText({ value, go, delay, display, unit }: { value: number; go: boolean; delay?: number; display?: string; unit?: string }) {
-  const v = useCountUp(value, go, delay);
+function CountText({ value, anim, go, delay, display, unit }: { value: number; anim: boolean; go: boolean; delay?: number; display?: string; unit?: string }) {
+  const v = useCountUp(value, anim, go, delay);
   const done = v === value;
   // ตอนนับถึงค่าจริงแล้วค่อยสลับเป็น display ของรายงาน (เช่น "$230-240B") — ระหว่างนับโชว์ตัวเลขดิบ
   if (done && display) return <>{display}</>;
@@ -124,7 +132,7 @@ function CountText({ value, go, delay, display, unit }: { value: number; go: boo
 
 /* ---------- bars: เทียบขนาด ---------- */
 
-function Bars({ v, go }: { v: HintVisualBars; go: boolean }) {
+function Bars({ v, anim, go }: { v: HintVisualBars; anim: boolean; go: boolean }) {
   const max = Math.max(...v.items.map((i) => i.value), 0) || 1;
   const [active, setActive] = useState<number | null>(null);
   const shown = active ?? v.items.length - 1;
@@ -147,12 +155,12 @@ function Bars({ v, go }: { v: HintVisualBars; go: boolean }) {
               aria-label={`${it.label}: ${it.display ?? it.value}`}
             >
               <span className="hv-bar-v">
-                <CountText value={it.value} go={go} delay={i * 140} display={it.display} />
+                <CountText value={it.value} anim={anim} go={go} delay={i * 140} display={it.display} />
               </span>
               <span className="hv-bar-track">
                 <motion.span
                   className={`hv-bar k-${kind}`}
-                  initial={{ height: "0%" }}
+                  initial={anim ? { height: "0%" } : false}
                   animate={go ? { height: `${h}%` } : { height: "0%" }}
                   transition={{ duration: 0.9, delay: i * 0.14, ease: EASE }}
                 />
@@ -187,7 +195,7 @@ function Bars({ v, go }: { v: HintVisualBars; go: boolean }) {
 
 /* ---------- compare: ก่อน → หลัง ---------- */
 
-function Compare({ v, go }: { v: HintVisualCompare; go: boolean }) {
+function Compare({ v, anim, go }: { v: HintVisualCompare; anim: boolean; go: boolean }) {
   const max = Math.max(...v.items.flatMap((i) => [i.before, i.after]), 0) || 1;
   return (
     <div className="hv-body">
@@ -214,28 +222,28 @@ function Compare({ v, go }: { v: HintVisualCompare; go: boolean }) {
               <div className="hv-cmp-track">
                 <motion.span
                   className="hv-cmp-bar k-before"
-                  initial={{ width: 0 }}
+                  initial={anim ? { width: 0 } : false}
                   animate={go ? { width: `${b}%` } : { width: 0 }}
                   transition={{ duration: 0.7, delay: d0, ease: EASE }}
                 />
                 <motion.span
                   className={`hv-cmp-bar k-after ${up ? "is-up" : "is-down"}`}
                   style={{ left: `${Math.min(a, b)}%` }}
-                  initial={{ width: 0, opacity: 0 }}
+                  initial={anim ? { width: 0, opacity: 0 } : false}
                   animate={go ? { width: `${Math.abs(a - b)}%`, opacity: 1 } : { width: 0, opacity: 0 }}
                   transition={{ duration: 0.6, delay: d0 + 0.7, ease: EASE }}
                 />
                 <motion.span
                   className="hv-cmp-tip k-before"
                   style={{ left: `${b}%` }}
-                  initial={{ opacity: 0 }}
+                  initial={anim ? { opacity: 0 } : false}
                   animate={go ? { opacity: 1 } : { opacity: 0 }}
                   transition={{ delay: d0 + 0.6 }}
                 />
                 <motion.span
                   className="hv-cmp-tip k-after"
                   style={{ left: `${a}%` }}
-                  initial={{ opacity: 0 }}
+                  initial={anim ? { opacity: 0 } : false}
                   animate={go ? { opacity: 1 } : { opacity: 0 }}
                   transition={{ delay: d0 + 1.2 }}
                 />
@@ -244,11 +252,11 @@ function Compare({ v, go }: { v: HintVisualCompare; go: boolean }) {
                 <span className="k-before">{fmtNum(it.before)}</span>
                 <span className="hv-arrow">→</span>
                 <span className="k-after">
-                  <CountText value={it.after} go={go} delay={(d0 + 0.7) * 1000} />
+                  <CountText value={it.after} anim={anim} go={go} delay={(d0 + 0.7) * 1000} />
                 </span>
                 <motion.span
                   className={`hv-delta ${up ? "is-up" : "is-down"}`}
-                  initial={{ opacity: 0, y: 4 }}
+                  initial={anim ? { opacity: 0, y: 4 } : false}
                   animate={go ? { opacity: 1, y: 0 } : { opacity: 0, y: 4 }}
                   transition={{ delay: d0 + 1.25 }}
                 >
@@ -274,7 +282,7 @@ const ROW_GAP = 64;
 const PAD_X = 16;
 const PAD_Y = 44; // เผื่อป้ายบนลูกศรที่ยกขึ้นเหนือแถวบนสุด / ลงใต้แถวล่างสุด (ป้ายสูง 20 + ระยะ 12 จากขอบกล่อง)
 
-function Flow({ v, go }: { v: HintVisualFlow; go: boolean }) {
+function Flow({ v, anim, go, seen }: { v: HintVisualFlow; anim: boolean; go: boolean; seen: boolean }) {
   const reduced = useReducedMotionSafe();
   // บีบ col/row ที่ agent ให้มาเป็นลำดับต่อเนื่อง (ถ้าใช้แค่ row 2-3 ก็ไม่ต้องเว้นแถว 1 ว่างไว้)
   const colIdx = [...new Set(v.nodes.map((n) => n.col))].sort((a, b) => a - b);
@@ -328,7 +336,7 @@ function Flow({ v, go }: { v: HintVisualFlow; go: boolean }) {
   const [playing, setPlaying] = useState(false);
   const startedRef = useRef(false);
   useEffect(() => {
-    if (!steps || !go || startedRef.current) return;
+    if (!steps || !seen || startedRef.current) return;
     startedRef.current = true;
     if (reduced) return;
     // เริ่มเล่นเองหลังเส้นวาดเสร็จ — วนครบแล้วหยุดค้างที่ขั้นสุดท้าย
@@ -337,7 +345,7 @@ function Flow({ v, go }: { v: HintVisualFlow; go: boolean }) {
       setPlaying(true);
     }, 1400);
     return () => clearTimeout(t);
-  }, [steps, go, reduced]);
+  }, [steps, seen, reduced]);
   useEffect(() => {
     if (!playing || !steps) return;
     const t = setTimeout(() => {
@@ -367,13 +375,13 @@ function Flow({ v, go }: { v: HintVisualFlow; go: boolean }) {
                   d={e.d}
                   fill="none"
                   markerEnd={`url(#hv-arr-${v.id})`}
-                  initial={{ pathLength: 0, opacity: 0 }}
+                  initial={anim ? { pathLength: 0, opacity: 0 } : false}
                   animate={go ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0 }}
                   transition={{ duration: 0.8, delay: 0.5 + i * 0.18, ease: EASE }}
                 />
                 {/* เส้นวิ่ง (dash ไหล) ซ้อนบนเส้นหลัก — โชว์ทิศทางการไหลตลอดเวลา */}
                 <path d={e.d} fill="none" className="hv-edge-flow" />
-                {e.label && <EdgeLabel d={e.d} text={e.label} go={go} delay={0.9 + i * 0.18} side={e.offset} nodeH={nodeH} />}
+                {e.label && <EdgeLabel d={e.d} text={e.label} anim={anim} go={go} delay={0.9 + i * 0.18} side={e.offset} nodeH={nodeH} />}
               </g>
             );
           })}
@@ -384,7 +392,7 @@ function Flow({ v, go }: { v: HintVisualFlow; go: boolean }) {
               <motion.g
                 key={n.id}
                 className={`hv-node k-${n.kind ?? "neutral"} ${activeEdges && !touched ? "is-dim" : ""}`}
-                initial={{ opacity: 0, y: 8 }}
+                initial={anim ? { opacity: 0, y: 8 } : false}
                 animate={go ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
                 transition={{ duration: 0.5, delay: i * 0.1, ease: EASE }}
               >
@@ -541,7 +549,7 @@ function edgePath(a: Box, b: Box, offset: number) {
   return `M${sx} ${sy} L${ex - dirX * r} ${sy} Q${ex} ${sy} ${ex} ${sy + dirY * r} L${ex} ${ey}`;
 }
 
-function EdgeLabel({ d, text, go, delay, side, nodeH }: { d: string; text: string; go: boolean; delay: number; side: number; nodeH: number }) {
+function EdgeLabel({ d, text, anim, go, delay, side, nodeH }: { d: string; text: string; anim: boolean; go: boolean; delay: number; side: number; nodeH: number }) {
   // จุดกึ่งกลางของเส้น — ใช้ปลายทั้งสองข้าง (พอสำหรับเส้นตรง/หักศอกที่ท่อนยาวสุดคือท่อนแรก)
   const nums = d.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
   const x1 = nums[0], y1 = nums[1];
@@ -555,7 +563,7 @@ function EdgeLabel({ d, text, go, delay, side, nodeH }: { d: string; text: strin
   // เส้นแนวนอนระหว่างกล่องข้างกัน: ช่องว่างแคบกว่าป้าย → ยกป้ายขึ้นเหนือ/ลงใต้แถบกล่อง (เส้นสวนทางแยกบน-ล่างตาม side)
   const ly = horizontal ? (side > 0 ? my + nodeH / 2 + 12 : my - nodeH / 2 - 12) : my;
   return (
-    <motion.g className="hv-edge-label" initial={{ opacity: 0 }} animate={go ? { opacity: 1 } : { opacity: 0 }} transition={{ delay }}>
+    <motion.g className="hv-edge-label" initial={anim ? { opacity: 0 } : false} animate={go ? { opacity: 1 } : { opacity: 0 }} transition={{ delay }}>
       <rect x={lx - w / 2} y={ly - 10} width={w} height={20} rx="10" />
       <text x={lx} y={ly + 4} textAnchor="middle">
         {text}
@@ -566,7 +574,7 @@ function EdgeLabel({ d, text, go, delay, side, nodeH }: { d: string; text: strin
 
 /* ---------- scale: ตำแหน่งบนช่วง ---------- */
 
-function Scale({ v, go }: { v: HintVisualScale; go: boolean }) {
+function Scale({ v, anim, go }: { v: HintVisualScale; anim: boolean; go: boolean }) {
   const span = v.max - v.min || 1;
   const at = (x: number) => ((x - v.min) / span) * 100;
   const sorted = [...v.markers].sort((a, b) => a.value - b.value);
@@ -592,7 +600,7 @@ function Scale({ v, go }: { v: HintVisualScale; go: boolean }) {
             <motion.div
               className="hv-scale-travel"
               style={{ left: `${at(first)}%` }}
-              initial={{ width: 0 }}
+              initial={anim ? { width: 0 } : false}
               animate={go ? { width: `${at(now.value) - at(first)}%` } : { width: 0 }}
               transition={{ duration: 1.1, delay: 0.5, ease: EASE }}
             />
@@ -602,7 +610,7 @@ function Scale({ v, go }: { v: HintVisualScale; go: boolean }) {
               key={i}
               className={`hv-mark k-${m.kind ?? "past"}`}
               style={{ left: `${at(m.value)}%` }}
-              initial={{ opacity: 0, scale: 0.4 }}
+              initial={anim ? { opacity: 0, scale: 0.4 } : false}
               animate={go ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.4 }}
               transition={{ duration: 0.45, delay: 0.3 + i * 0.3, ease: EASE }}
             >
@@ -613,7 +621,7 @@ function Scale({ v, go }: { v: HintVisualScale; go: boolean }) {
                 data-edge={at(m.value) < 20 ? "start" : at(m.value) > 80 ? "end" : undefined}
               >
                 <b>
-                  {m.kind === "now" ? <CountText value={m.value} go={go} delay={300 + i * 300} /> : fmtNum(m.value)}
+                  {m.kind === "now" ? <CountText value={m.value} anim={anim} go={go} delay={300 + i * 300} /> : fmtNum(m.value)}
                   {v.unit ? ` ${v.unit}` : null}
                 </b>
                 {m.label}
@@ -645,7 +653,7 @@ function Scale({ v, go }: { v: HintVisualScale; go: boolean }) {
 
 /* ---------- timeline: ลำดับเหตุการณ์ + สะสม ---------- */
 
-function Timeline({ v, go }: { v: HintVisualTimeline; go: boolean }) {
+function Timeline({ v, anim, go }: { v: HintVisualTimeline; anim: boolean; go: boolean }) {
   const hasValues = v.items.every((i) => typeof i.value === "number");
   const cum: number[] = [];
   let run = 0;
@@ -664,7 +672,7 @@ function Timeline({ v, go }: { v: HintVisualTimeline; go: boolean }) {
     <div className="hv-body">
       <div className="hv-tl" role="list" style={{ ["--tl-slot" as string]: `${slot}px` }}>
         <div className="hv-tl-line">
-          <motion.i initial={{ width: 0 }} animate={go ? { width: "100%" } : { width: 0 }} transition={{ duration: 1.2, ease: EASE }} />
+          <motion.i initial={anim ? { width: 0 } : false} animate={go ? { width: "100%" } : { width: 0 }} transition={{ duration: 1.2, ease: EASE }} />
         </div>
         {v.items.map((it, i) => {
           const size = hasValues && total > 0 ? 14 + Math.round(((it.value ?? 0) / total) * 34) : 16;
@@ -685,7 +693,7 @@ function Timeline({ v, go }: { v: HintVisualTimeline; go: boolean }) {
                 <motion.span
                   className="hv-tl-dot"
                   style={{ width: size, height: size }}
-                  initial={{ scale: 0, opacity: 0 }}
+                  initial={anim ? { scale: 0, opacity: 0 } : false}
                   animate={go ? { scale: 1, opacity: 1 } : { scale: 0, opacity: 0 }}
                   transition={{ duration: 0.45, delay: 0.25 + i * 0.28, ease: [0.34, 1.4, 0.64, 1] }}
                 />
@@ -693,13 +701,13 @@ function Timeline({ v, go }: { v: HintVisualTimeline; go: boolean }) {
               <span className="hv-tl-l">{it.label}</span>
               {it.value != null && (
                 <span className="hv-tl-v">
-                  <CountText value={it.value} go={go} delay={250 + i * 280} unit={v.unit} />
+                  <CountText value={it.value} anim={anim} go={go} delay={250 + i * 280} unit={v.unit} />
                 </span>
               )}
               {hasValues && (
                 <motion.span
                   className="hv-tl-cum"
-                  initial={{ opacity: 0 }}
+                  initial={anim ? { opacity: 0 } : false}
                   animate={go ? { opacity: 1 } : { opacity: 0 }}
                   transition={{ delay: 0.9 + i * 0.28 }}
                 >
